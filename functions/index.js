@@ -573,6 +573,22 @@ async function requireStudyAppAdministrator(request) {
   return { uid, profile };
 }
 
+exports.listStudyAuthorSubjects = onCall(CALL_OPTIONS, async request => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "ログインが必要です。");
+  const profile = (await db.collection("studyAppUsers").doc(uid).get()).data();
+  if (profile?.active !== true || profile.role !== "author") {
+    throw new HttpsError("permission-denied", "問題作成者の権限が必要です。");
+  }
+  const subjects = await db.collection("studyAppSubjects").get();
+  return { subjects: subjects.docs.map(row => {
+    const item = row.data();
+    return { id: row.id, name: String(item.name || ""), categoryId: String(item.categoryId || ""),
+      order: Number(item.order) || 0, catalogOrder: Number.isFinite(item.catalogOrder) ? item.catalogOrder : null };
+  }).sort((a, b) => (a.catalogOrder ?? Infinity) - (b.catalogOrder ?? Infinity)
+    || a.order - b.order || a.name.localeCompare(b.name, "ja")) };
+});
+
 exports.listStudyAuthorReports = onCall(CALL_OPTIONS, async request => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "ログインが必要です。");
