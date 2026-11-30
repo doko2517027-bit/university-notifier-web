@@ -1,7 +1,7 @@
 import { getApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
-const PUBLIC = new Set(["authenticateCareMate", "redeemEntrancePhrase"]);
+const PUBLIC = new Set(["authenticateCareMate", "authenticateLegacyCareMate", "redeemEntrancePhrase"]);
 const ENDPOINT = "https://caremate-auth.onrender.com/api/";
 const HEALTH_ENDPOINT = "https://caremate-auth.onrender.com/health";
 let readyUntil = 0;

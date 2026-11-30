@@ -1,6 +1,12 @@
 {
   "rules": {
     ".read": false,
-    ".write": false
+    ".write": false,
+    "legacyCareMate": {
+      "2510044": {
+        ".read": "auth != null && auth.uid === 'caremate-2510044' && auth.token.studentNumber === '2510044'",
+        ".write": "auth != null && auth.uid === 'caremate-2510044' && auth.token.studentNumber === '2510044'"
+      }
+    }
   }
 }

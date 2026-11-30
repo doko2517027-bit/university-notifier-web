@@ -1368,3 +1368,54 @@ exports.issueEntrancePhrase =
 // 認証文言の照合・使用済み処理
 exports.redeemEntrancePhrase =
   redeemEntrancePhrase;
+
+// The restored application is a separate data scope and is available to one existing account.
+exports.checkLegacyCareMateAccess = onCall(CALL_OPTIONS, async request => {
+  await requireLegacyOwner(request);
+  return { active: true, studentNumber: "2510044" };
+});
+exports.authenticateLegacyCareMate = onCall(CALL_OPTIONS, async request => {
+  if (String(request.data?.studentNumber || "").trim() !== "2510044") {
+    throw new HttpsError("permission-denied", "この画面は2510044専用です。");
+  }
+  return exports.authenticateCareMate.run(request);
+});
+
+if (process.env.CAREMATE_RUNTIME_SERVICE_ACCOUNT) {
+  const legacy = require("./owner2510044/index.js");
+  for (const [name, handler] of Object.entries(legacy)) {
+    if (!handler.__endpoint?.callableTrigger || typeof handler.run !== "function"
+      || name === "authenticateCareMate") continue;
+    const method = "owner" + name[0].toUpperCase() + name.slice(1);
+    exports[method] = { run: async request => {
+      await requireLegacyOwner(request);
+      if (name === "changeCareMatePassword") return exports.changeCareMatePassword.run(request);
+      return handler.run(request);
+    } };
+  }
+}
+
+exports.runLegacyCareMateNotifications = onCall(CALL_OPTIONS, async request => {
+  await requireLegacyOwner(request);
+  const credentials = request.data?.pushCredentials;
+  if (credentials && typeof credentials.privateKey === "string"
+    && typeof credentials.publicKey === "string") {
+    process.env.WEB_PUSH_PRIVATE_KEY = credentials.privateKey;
+    process.env.WEB_PUSH_PUBLIC_KEY = credentials.publicKey;
+  }
+  const legacy = require("./owner2510044/index.js");
+  const results = [];
+  for (const name of ["sendCalendarReminders", "sendAttendanceNotifications"]) {
+    try {
+      await legacy[name].run({ scheduleTime: new Date().toISOString() });
+      results.push({ name, success: true });
+    } catch (error) {
+      console.warn("Owner periodic task failed", name, error.code || error.name);
+      results.push({ name, success: false });
+    }
+  }
+  await db.doc("legacyCareMate/2510044/system/periodicHealth").set({
+    results, updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+  return { results };
+});

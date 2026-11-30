@@ -230,7 +230,7 @@ async function handleLogin() {
 
         loginSucceeded = true;
         window.CareMateLoading?.show("ホーム画面を読み込んでいます…");
-        location.replace(studentNumber === "2510044" ? "legacy_home.html" : "home.html");
+        location.replace(studentNumber === "2510044" ? "owner2510044/index.html" : "home.html");
 
 
     } catch (error) {

@@ -1,0 +1,27 @@
+import * as sdk from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+export * from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+const prefix = ["legacyCareMate", "2510044"];
+function argsFor(args) {
+  return args[0]?.type === "firestore" && args.length > 1
+    ? [args[0], ...prefix, ...args.slice(1)] : args;
+}
+export const doc = (...args) => sdk.doc(...argsFor(args));
+export const collection = (...args) => sdk.collection(...argsFor(args));
+export const collectionGroup = (db, name) =>
+  sdk.query(sdk.collectionGroup(db, name), sdk.where("legacyOwnerScope", "==", "2510044"));
+const mark = value => ({ ...value, legacyOwnerScope: "2510044" });
+export const setDoc = (ref, data, ...args) => sdk.setDoc(ref, mark(data), ...args);
+export const addDoc = (ref, data) => sdk.addDoc(ref, mark(data));
+export function writeBatch(db) {
+  const batch = sdk.writeBatch(db);
+  const set = batch.set.bind(batch);
+  batch.set = (ref, data, ...args) => set(ref, mark(data), ...args);
+  return batch;
+}
+export function runTransaction(db, callback, options) {
+  return sdk.runTransaction(db, transaction => {
+    const set = transaction.set.bind(transaction);
+    transaction.set = (ref, data, ...args) => set(ref, mark(data), ...args);
+    return callback(transaction);
+  }, options);
+}

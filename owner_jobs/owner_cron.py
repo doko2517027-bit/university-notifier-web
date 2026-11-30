@@ -1,0 +1,150 @@
+"""Update and notify the isolated 2510044 application only."""
+import base64
+import hashlib
+import json
+import os
+import tempfile
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+from zoneinfo import ZoneInfo
+
+import firebase_admin
+import requests
+from bs4 import BeautifulSoup
+from firebase_admin import auth, credentials, firestore
+
+OWNER = "2510044"
+ROOT = "legacyCareMate/2510044"
+JST = ZoneInfo("Asia/Tokyo")
+WEB_KEY = "AIzaSyAEtS2NGZKqHFh29kmR9OjEpshbC1yvjFY"
+TIMEOUT = (8, 30)
+
+
+def public_vapid_key(private_key):
+    from cryptography.hazmat.primitives.asymmetric import ec
+    raw = base64.urlsafe_b64decode(private_key + "=" * (-len(private_key) % 4))
+    key = ec.derive_private_key(int.from_bytes(raw, "big"), ec.SECP256R1())
+    numbers = key.public_key().public_numbers()
+    return base64.urlsafe_b64encode(
+        b"\x04" + numbers.x.to_bytes(32, "big") + numbers.y.to_bytes(32, "big")
+    ).decode().rstrip("=")
+
+
+def sync_document(db, source_path):
+    source = db.document(source_path).get()
+    if not source.exists:
+        return
+    target = db.document(f"{ROOT}/{source_path}")
+    current = target.get()
+    data = {**source.to_dict(), "legacyOwnerScope": OWNER}
+    if current.to_dict() != data:
+        target.set(data)
+
+
+def update_schedule(db):
+    from schedule_parser import extract_schedule
+    current = db.document(f"{ROOT}/schedule/ns_yamate").get().to_dict() or {}
+    url = current.get("sourcePdfUrl") or "https://sums.ac.jp/students/html/sums/pdf/syllabus/syllabus_m11.pdf"
+    if urlparse(url).hostname not in {"sums.ac.jp", "www.sums.ac.jp"} or not url.startswith("https://"):
+        raise ValueError("Unexpected timetable source")
+    response = requests.get(url, timeout=TIMEOUT)
+    response.raise_for_status()
+    if not response.content.startswith(b"%PDF"):
+        raise ValueError("The university timetable response is not a PDF")
+    digest = hashlib.sha256(response.content).hexdigest()
+    if current.get("sourcePdfHash") == digest:
+        return
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "schedule.pdf"
+        path.write_bytes(response.content)
+        parsed = extract_schedule(str(path))
+    db.document(f"{ROOT}/schedule/ns_yamate").set({
+        **parsed, "sourcePdfHash": digest, "sourcePdfUrl": url,
+        "scheduleFetchedAt": datetime.now(JST).isoformat(), "legacyOwnerScope": OWNER,
+    }, merge=True)
+
+
+def sync_course_news(db):
+    # Existing manaba collector remains the source. Mirror only this account's news.
+    for row in db.collection(f"manabaActivity/{OWNER}/items").stream():
+        item = row.to_dict() or {}
+        if item.get("category") != "course_news":
+            continue
+        data = {
+            **item, "course": item.get("courseName", item.get("course", "")),
+            "posted": item.get("updatedAt") or item.get("postedAt") or "",
+            "legacyOwnerScope": OWNER,
+        }
+        target = db.document(f"{ROOT}/courseNews/{OWNER}/news/{row.id}")
+        current = target.get()
+        if current.exists and all(current.to_dict().get(key) == value for key, value in data.items()):
+            continue
+        if not current.exists:
+            data["createdAt"] = firestore.SERVER_TIMESTAMP
+        target.set(data, merge=True)
+
+
+def run_notifications():
+    custom_token = auth.create_custom_token(f"caremate-{OWNER}", {"studentNumber": OWNER, "admin": True})
+    response = requests.post(
+        f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key={WEB_KEY}",
+        json={"token": custom_token.decode(), "returnSecureToken": True}, timeout=TIMEOUT,
+    )
+    response.raise_for_status()
+    private_key = os.getenv("VAPID_PRIVATE_KEY", "")
+    payload = {}
+    if private_key:
+        payload["pushCredentials"] = {
+            "privateKey": private_key,
+            "publicKey": os.getenv("VAPID_PUBLIC_KEY") or public_vapid_key(private_key),
+        }
+    result = requests.post(
+        "https://caremate-auth.onrender.com/api/runLegacyCareMateNotifications",
+        headers={"Origin": "https://doko2517027-bit.github.io", "Authorization": "Bearer " + response.json()["idToken"]},
+        json={"data": payload}, timeout=(8, 65),
+    )
+    result.raise_for_status()
+    if not all(row["success"] for row in result.json().get("data", {}).get("results", [])):
+        raise RuntimeError("Some restored notification jobs failed")
+
+
+def main():
+    now = datetime.now(JST)
+    if not 7 <= now.hour < 22 and not (now.hour == 22 and now.minute == 0):
+        return
+    account = json.loads(os.environ["FIREBASE_CREDENTIALS"])
+    if account.get("project_id") != "universitynotifier-67517":
+        raise ValueError("Unexpected project")
+    if not firebase_admin._apps:
+        firebase_admin.initialize_app(credentials.Certificate(account))
+    db = firestore.client()
+    access = db.document(f"access/caremate-{OWNER}").get().to_dict() or {}
+    if access.get("active") is not True:
+        return
+    errors = []
+    if now.minute in (0, 30) or os.getenv("OWNER_FORCE_SYNC") == "true":
+        for name, task in [
+            ("schedule", lambda: update_schedule(db)),
+            ("assignments", lambda: sync_document(db, f"assignments/{OWNER}")),
+            ("news", lambda: sync_course_news(db)),
+        ]:
+            try:
+                task()
+            except Exception as error:
+                errors.append(name)
+                print(f"{name} failed: {type(error).__name__}", flush=True)
+    try:
+        run_notifications()
+    except Exception as error:
+        errors.append("notifications")
+        print(f"notifications failed: {type(error).__name__}", flush=True)
+    db.document(f"{ROOT}/system/ownerCronHealth").set({
+        "updatedAt": firestore.SERVER_TIMESTAMP, "failures": errors, "studentNumber": OWNER,
+    }, merge=True)
+    if errors:
+        raise RuntimeError("Failed jobs: " + ", ".join(errors))
+
+
+if __name__ == "__main__":
+    main()

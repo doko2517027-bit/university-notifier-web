@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+
+    <title>テスト管理 | CareMate</title>
+
+    <link rel="stylesheet" href="style.css?v=20261015-1" />
+    <script defer src="loading_indicator.js?v=20260929-7"></script>
+
+    <script>
+      if (localStorage.getItem("theme") === "dark") {
+        document.documentElement.classList.add("dark");
+      }
+    </script>
+  </head>
+
+  <body class="page-loading exam-admin-body">
+    <div class="top-buttons">
+      <button id="backButton" class="circle-button">←</button>
+
+      <h2>📚 テスト管理</h2>
+
+      <div class="top-right">
+        <button id="themeButton" class="circle-button">🌙</button>
+
+        <button id="profileButton" class="circle-button">
+          <img
+            id="topProfileImage"
+            src="images/default.png"
+            class="header-profile-image"
+          />
+        </button>
+      </div>
+    </div>
+
+    <main class="exam-admin-workspace">
+      <header class="exam-admin-hero">
+        <div>
+          <p class="exam-admin-eyebrow">TEST PREPARATION</p>
+          <h1>テスト対策を管理</h1>
+          <p>区分・科目・単元を整理して、問題や資料をすばやく編集できます。</p>
+        </div>
+        <div class="exam-admin-overview" aria-label="登録状況">
+          <div><strong id="examAdminSubjectCount">—</strong><span>科目</span></div>
+          <div><strong id="examAdminUnitCount">—</strong><span>単元</span></div>
+          <div><strong id="examAdminCategoryCount">—</strong><span>区分</span></div>
+        </div>
+      </header>
+
+      <div class="exam-admin-layout">
+        <aside class="exam-admin-sidebar" aria-label="テスト対策の設定">
+          <details class="exam-admin-panel exam-admin-settings" id="examSettingsCard">
+            <summary><span class="exam-admin-panel-icon">⚙️</span><span><strong>公開・試験設定</strong><small>期間、ホーム表示、日程</small></span></summary>
+            <div class="exam-admin-panel-body">
+              <label class="setting-row"><span><b>テストモード</b><small>ホームにテスト対策を表示</small></span><input type="checkbox" id="examEnabled" /></label>
+              <label class="exam-admin-field">試験名<input id="examTitle" type="text" placeholder="例：前期定期試験" /></label>
+              <div class="exam-admin-date-grid">
+                <label class="exam-admin-field">開始日<input id="examStartDate" type="date" /></label>
+                <label class="exam-admin-field">終了日<input id="examEndDate" type="date" /></label>
+              </div>
+              <details class="exam-admin-subpanel">
+                <summary>試験スケジュールを編集</summary>
+                <p>1行ずつ「日付｜科目名｜時間｜教室」で入力します。</p>
+                <textarea id="examSchedule" rows="6" placeholder="2026-07-20｜成人看護学｜09:00〜10:30｜301教室"></textarea>
+              </details>
+              <div class="exam-admin-toggle-list">
+                <label class="setting-row"><span><b>初回ポップアップ</b><small>その日初めて開いた時</small></span><input type="checkbox" id="examShowPopup" /></label>
+                <label class="setting-row"><span><b>カウントダウン</b><small>ホーム上部に残り日数</small></span><input type="checkbox" id="examShowCountdown" /></label>
+                <label class="setting-row"><span><b>テスト対策ボタン</b><small>ホームの天気横に表示</small></span><input type="checkbox" id="examShowHomeButton" /></label>
+                <label class="setting-row"><span><b>今日の1問</b><small>ホームに問題を表示</small></span><input type="checkbox" id="examShowDailyQuestion" /></label>
+              </div>
+              <button id="saveExamSettings" type="button" class="btn btn-primary">設定を保存</button>
+            </div>
+          </details>
+
+          <details class="exam-admin-panel exam-admin-category-card">
+            <summary><span class="exam-admin-panel-icon">🗂️</span><span><strong>区分を管理</strong><small>年度・学期などで整理</small></span></summary>
+            <div class="exam-admin-panel-body">
+              <p>「2026年前期」などを作成し、科目を振り分けられます。</p>
+              <div class="exam-admin-inline-form">
+                <input id="categoryName" type="text" maxlength="80" placeholder="新しい区分名" aria-label="新しい区分名" />
+                <button id="addCategory" type="button" class="btn btn-primary">追加</button>
+              </div>
+              <div id="categoryList" class="exam-admin-category-list">読み込み中...</div>
+            </div>
+          </details>
+        </aside>
+
+        <section class="exam-admin-catalog" aria-labelledby="examAdminCatalogTitle">
+          <div class="exam-admin-catalog-heading">
+            <div><p class="exam-admin-eyebrow">SUBJECTS &amp; UNITS</p><h2 id="examAdminCatalogTitle">科目・単元</h2></div>
+            <p>科目を開くと単元や問題の操作ができます。</p>
+          </div>
+          <div class="exam-admin-add-subject">
+            <input id="subjectName" type="text" placeholder="追加する科目名" aria-label="追加する科目名" />
+            <select id="newSubjectCategory" aria-label="追加する科目の区分"></select>
+            <button id="addSubject" type="button" class="btn btn-primary">＋ 科目を追加</button>
+          </div>
+          <div class="exam-admin-search-row">
+            <label for="examAdminSearch">科目・単元を探す</label>
+            <input id="examAdminSearch" type="search" placeholder="科目名や単元名で検索" autocomplete="off" />
+            <span id="examAdminResultCount" aria-live="polite"></span>
+          </div>
+          <section class="exam-admin-period-browser" aria-labelledby="examAdminPeriodTitle">
+            <div class="exam-admin-period-heading">
+              <div><p class="exam-admin-eyebrow">SELECT PERIOD</p><h3 id="examAdminPeriodTitle">編集する年度・期間</h3></div>
+              <p>区分を選ぶと、対象の科目だけを下に表示します。</p>
+            </div>
+            <div id="examAdminCategoryNav" class="exam-admin-category-nav" role="tablist" aria-label="編集する年度・期間"></div>
+          </section>
+          <div id="subjectList" class="exam-admin-catalog-list">読み込み中...</div>
+          <p id="examAdminNoResults" class="exam-admin-no-results" hidden>一致する科目・単元がありません。検索語を変えてください。</p>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="owner_gate.js?v=1" data-owner-entry="exam_admin.js?v=20261008-3"></script>
+  </body>
+</html>

@@ -3,7 +3,7 @@ import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, server
 
 const studentNumber = String((await auth.currentUser.getIdTokenResult()).claims.studentNumber || "");
 if (studentNumber === "2510044" && new URLSearchParams(location.search).get("view") !== "calendar") {
-  location.replace("legacy_home.html");
+  location.replace("owner2510044/index.html");
 }
 
 document.getElementById("legacyFeatures").hidden = studentNumber !== "2510044";

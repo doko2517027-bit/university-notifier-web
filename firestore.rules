@@ -2,6 +2,18 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function legacyOwner() {
+      return request.auth != null && request.auth.uid == 'caremate-2510044'
+        && request.auth.token.studentNumber == '2510044'
+        && get(/databases/$(database)/documents/access/caremate-2510044).data.active == true;
+    }
+    match /legacyCareMate/2510044/{document=**} {
+      allow read, write: if legacyOwner();
+    }
+    // Scoped collection-group queries from the restored app must carry this marker.
+    match /{path=**}/{documentId} {
+      allow read: if legacyOwner() && resource.data.legacyOwnerScope == '2510044';
+    }
     function approved() {
       return request.auth != null
         && request.auth.token.studentNumber is string

@@ -5,3 +5,7 @@ firebase-debug.*.log
 functions-delete/node_modules/
 functions-clinical/node_modules/
 functions-petgame/node_modules/
+
+firestore-debug.log
+
+owner_jobs/__pycache__/

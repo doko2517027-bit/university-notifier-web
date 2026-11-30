@@ -1,0 +1,27 @@
+import { auth, authPersistenceReady } from "../auth_core.js?v=20261107-1";
+import { callCareMate } from "../backend_client.js?v=20261030-1";
+const entry = document.querySelector("script[data-owner-entry]")?.dataset.ownerEntry;
+try {
+  await authPersistenceReady;
+  await auth.authStateReady();
+  if (entry?.split("?")[0] !== "login.js") {
+    if (!auth.currentUser || auth.currentUser.uid !== "caremate-2510044") {
+      location.replace("login.html");
+    } else {
+      await callCareMate("checkLegacyCareMateAccess", {});
+      localStorage.setItem("studentNumber", "2510044");
+      localStorage.setItem("loggedIn", "true");
+      await import(new URL(entry, location.href).href);
+    }
+  } else {
+    await import(new URL(entry, location.href).href);
+  }
+} catch (error) {
+  document.body.classList.remove("page-loading", "page-busy");
+  document.body.replaceChildren();
+  const message = document.createElement("p");
+  message.textContent = error.message || "画面を開けませんでした。";
+  const back = document.createElement("a");
+  back.href = "login.html"; back.textContent = "ログイン画面へ";
+  document.body.append(message, back);
+}
