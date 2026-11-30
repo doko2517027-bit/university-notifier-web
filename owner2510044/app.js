@@ -13,7 +13,6 @@ import {
   decryptData,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-  setupAttendanceWebPush,
   studentAcademicContext,
 } from "./common.js?owner=20261201-6";
 
@@ -80,25 +79,7 @@ const examStatusText = document.getElementById("examStatusText");
 const examStatusTitle = document.getElementById("examStatusTitle");
 const examCard = document.getElementById("examCard");
 const examPopupOverlay = document.getElementById("examPopupOverlay");
-const attendanceCard = document.getElementById("attendanceCard");
-const courseRegistrationBanner = document.getElementById(
-  "courseRegistrationBanner",
-);
 const homeEnrollmentNotice = document.getElementById("homeEnrollmentNotice");
-const courseRegistrationBannerText = document.getElementById(
-  "courseRegistrationBannerText",
-);
-const courseRegistrationSlide = document.getElementById(
-  "courseRegistrationSlide",
-);
-const courseRegistrationCard = document.getElementById(
-  "courseRegistrationCard",
-);
-const courseRegistrationCardText = document.getElementById(
-  "courseRegistrationCardText",
-);
-
-
 
 const attendancePopupOverlay = document.getElementById(
   "attendancePopupOverlay",
@@ -480,7 +461,6 @@ async function startApp() {
     if (user.grade) localStorage.setItem("grade", String(user.grade));
     if (resumeStudySlide) resumeStudySlide.hidden = !isLeaveActive(user);
 
-    applymanabaFeatureVisibility(user);
 
     renderAuthSetupCards(user);
     void updateHomePushRegistrationCard(user);
@@ -558,7 +538,6 @@ async function startApp() {
 
     loadCourseLinks(),
 
-    loadCourseRegistrationBanner(user),
   ]).catch((error) => {
     console.error("ホーム補助表示の読み込みエラー:", error);
   });
@@ -621,8 +600,6 @@ async function updateHomeEnrollmentNotice(user) {
 homeEnrollmentNotice?.addEventListener("click", () => {
   location.href = "course_registration.html";
 });
-
-
 
 function academicYearForTransition(date = new Date()) {
   return date.getMonth() < 3 ? date.getFullYear() - 1 : date.getFullYear();
@@ -1094,49 +1071,6 @@ saveCreditConfirmation?.addEventListener("click", async () => {
   }
 });
 
-function applymanabaFeatureVisibility(user) {
-  const available = user?.manabaVerified === true;
-
-  /*
-     出席管理カード
-    */
-
-  if (attendanceCard) {
-    attendanceCard.hidden = !available;
-
-    attendanceCard.setAttribute("aria-hidden", available ? "false" : "true");
-  }
-
-  /*
-     履修登録の案内バナー
-    */
-
-  if (courseRegistrationBanner) {
-    if (!available) {
-      courseRegistrationBanner.hidden = true;
-    }
-  }
-
-  /*
-     履修登録の便利カードを含むスライド
-    */
-
-  if (courseRegistrationSlide) {
-    if (!available) {
-      courseRegistrationSlide.hidden = true;
-    }
-  }
-
-  /*
-     念のためカード自体も無効化
-    */
-
-  if (courseRegistrationCard && !available) {
-    courseRegistrationCard.onclick = null;
-
-    courseRegistrationCard.removeAttribute("tabindex");
-  }
-}
 
 function renderAuthSetupCards(user) {
   if (!authSetupCards) return;
@@ -1247,20 +1181,6 @@ if (homeSearchForm) {
   });
 }
 
-if (attendanceCard) {
-  attendanceCard.onclick = async () => {
-    try {
-      await setupAttendanceWebPush();
-
-      location.href = "attendance.html";
-    } catch (error) {
-      console.error("出席通知登録エラー:", error);
-
-      location.href = "attendance.html";
-    }
-  };
-}
-
 const personalTimetableCard = document.getElementById("personalTimetableCard");
 if (personalTimetableCard) {
   personalTimetableCard.onclick = () => {
@@ -1268,58 +1188,6 @@ if (personalTimetableCard) {
   };
 }
 
-async function loadCourseRegistrationBanner(user) {
-  if (!courseRegistrationBanner) return;
-
-  if (isLeaveActive(user) || ["graduated", "withdrawn"].includes(user?.academicStatus)) {
-    courseRegistrationBanner.hidden = true;
-    if (courseRegistrationSlide) courseRegistrationSlide.hidden = true;
-    return;
-  }
-
-  if (user?.manabaVerified !== true) return;
-
-  try {
-    const configSnap = await getDoc(doc(db, "system", "courseRegistration"));
-    if (!configSnap.exists()) return;
-
-    const config = configSnap.data();
-    const now = Date.now();
-    const starts = config.startAt ? new Date(config.startAt).getTime() : 0;
-    const ends = config.endAt ? new Date(config.endAt).getTime() : Infinity;
-    const inPeriod = now >= starts && now <= ends;
-
-    if (
-      config.published !== true ||
-      config.pageEnabled !== true ||
-      config.phase === "hidden" ||
-      !inPeriod
-    )
-      return;
-
-    if (config.bannerEnabled === true) {
-      courseRegistrationBannerText.textContent =
-        config.bannerText || "履修登録期間中！！";
-      courseRegistrationBanner.dataset.speed = config.bannerSpeed || "normal";
-      courseRegistrationBanner.hidden = false;
-      courseRegistrationBanner.onclick = () => {
-        location.href = "course_registration.html";
-      };
-    }
-
-    if (config.convenienceCardEnabled === true && courseRegistrationSlide) {
-      courseRegistrationSlide.hidden = false;
-      if (courseRegistrationCardText) {
-        courseRegistrationCardText.textContent = `${config.academicYear}年度 ${config.semester}の履修科目を登録`;
-      }
-      courseRegistrationCard.onclick = () => {
-        location.href = "course_registration.html";
-      };
-    }
-  } catch (error) {
-    console.error("履修登録案内取得エラー:", error);
-  }
-}
 
 if (activeMailButton) {
   activeMailButton.onclick = () => {
@@ -2546,8 +2414,6 @@ async function loadExamMode() {
     }
   }
 }
-
-
 
 function renderCurrentExamSchedule() {
   if (!examScheduleList || !examPage || examSchedules.length === 0) {

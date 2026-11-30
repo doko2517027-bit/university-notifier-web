@@ -21949,3 +21949,6 @@ html[data-caremate-photo-background="true"] body {
   .exam-compact-panel[open] > summary span { transform: rotate(180deg); }
   .exam-compact-panel[open] > .card { margin-top: 8px; }
 }
+
+/* Always-available owner feature links behave like existing cards. */
+a.home-card{display:block;color:inherit;text-decoration:none}a.home-card:focus-visible{outline:3px solid var(--primary);outline-offset:4px}

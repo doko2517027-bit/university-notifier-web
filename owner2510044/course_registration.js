@@ -24,7 +24,6 @@ import {
   limit,
 } from "./owner_firestore.js?owner=20261201-6";
 
-import { courseRegistrationAccess } from "./course_registration_access.mjs?owner=20261201-6";
 
 /* ========================================
    HTML要素
@@ -517,15 +516,6 @@ async function loadRegistrationData() {
       ),
     ]);
 
-    if (!configSnapshot.exists()) {
-      renderUnavailable(
-        "履修登録はまだ公開されていません。",
-        "履修登録期間外です",
-      );
-
-      return;
-    }
-
     if (!userSnapshot.exists()) {
       renderUnavailable(
         "学生情報を取得できませんでした。",
@@ -535,19 +525,9 @@ async function loadRegistrationData() {
       return;
     }
 
-    config = normalizeConfig(configSnapshot.data());
+    config = normalizeConfig(configSnapshot.data() || {});
 
     userData = userSnapshot.data() || {};
-
-    const access = courseRegistrationAccess(userData, { previewMode });
-
-    if (!access.allowed) {
-      renderUnavailable(
-        access.message,
-        access.title,
-      );
-      return;
-    }
 
     normalizeStudentInformation();
 
@@ -841,21 +821,9 @@ function renderPage() {
 
 function normalizeConfig(data) {
   return {
-    academicYear: toNonNegativeNumber(data.academicYear),
+    academicYear: toNonNegativeNumber(data.academicYear) || new Date().getFullYear() - (new Date().getMonth() < 3 ? 1 : 0),
 
-    semester: normalizeSemester(data.semester) || "前期",
-
-    phase: String(data.phase || "hidden"),
-
-    correctionMode: String(data.correctionMode || "delete_only"),
-
-    startAt: String(data.startAt || ""),
-
-    endAt: String(data.endAt || ""),
-
-    published: data.published === true,
-
-    pageEnabled: data.pageEnabled === true,
+    semester: normalizeSemester(data.semester) || (new Date().getMonth() >= 3 && new Date().getMonth() < 9 ? "前期" : "後期"),
 
     semesterCreditLimit: toNonNegativeNumber(data.semesterCreditLimit),
 
@@ -1626,66 +1594,13 @@ function buildProgress(storedProgress, creditRecords) {
    公開期間
 ======================================== */
 
-function getEffectivePhase() {
-  if (previewMode) {
-    return config.phase || "view_only";
-  }
-
-  if (config.published !== true || config.pageEnabled !== true) {
-    return "hidden";
-  }
-
-  const now = Date.now();
-
-  const startTime = config.startAt ? new Date(config.startAt).getTime() : 0;
-
-  const endTime = config.endAt
-    ? new Date(config.endAt).getTime()
-    : Number.POSITIVE_INFINITY;
-
-  if (now < startTime || now > endTime) {
-    return "view_only";
-  }
-
-  return config.phase || "view_only";
-}
-
-function phaseLabel(phase) {
-  return (
-    {
-      registration: "履修登録期間",
-
-      correction: "履修修正期間",
-
-      cancellation: "履修取消期間",
-
-      view_only: "閲覧期間",
-
-      hidden: "非公開",
-    }[phase] || "閲覧期間"
-  );
-}
-
 function renderPhase() {
-  const phase = getEffectivePhase();
-
-  if (phase === "hidden" && !previewMode) {
-    renderUnavailable(
-      "現在、履修登録画面は公開されていません。",
-      "履修登録期間外です",
-    );
-
-    return;
-  }
-
-  elements.phaseBadge.textContent = phaseLabel(phase);
-
-  elements.phaseBadge.className = `course-phase-badge is-${phase}`;
-
+  elements.phaseBadge.textContent = "随時編集可能";
+  elements.phaseBadge.className = "course-phase-badge is-registration";
   elements.info.textContent = `${config.academicYear}年度 ${config.semester}`;
 
   const summaryParts = [
-    phaseLabel(phase),
+    "随時編集可能",
 
     previewMode ? "管理者プレビュー" : null,
 
@@ -1694,9 +1609,7 @@ function renderPhase() {
 
   elements.summary.textContent = summaryParts.join("｜");
 
-  elements.deadline.textContent = config.endAt
-    ? formatDateTime(config.endAt)
-    : "期限なし";
+  elements.deadline.textContent = "期限なし";
 
   elements.curriculumName.textContent = currentCurriculum.name;
 
@@ -3126,51 +3039,8 @@ function clearAllOptionalSubjects() {
    選択可否
 ======================================== */
 
-function canToggleSubject(subject, currentlySelected) {
-  if (isAlreadyEarned(subject)) {
-    return false;
-  }
-
-  if (previewMode) {
-    return true;
-  }
-
-  const phase = getEffectivePhase();
-
-  /*
-     通常の履修登録期間は、
-     対象科目を自由に選択・解除できる。
-    */
-
-  if (phase === "registration") {
-    return true;
-  }
-
-  /*
-     履修修正期間で
-     追加・削除の両方が許可されている場合。
-    */
-
-  if (phase === "correction" && config.correctionMode === "add_delete") {
-    return true;
-  }
-
-  /*
-     履修取消期間、
-     または削除のみの履修修正期間では、
-     期間開始前から履修していた科目だけ操作できる。
-
-     selectedIdsではなく
-     originalSelectedIdsを判定に使うことで、
-     保存前ならチェックを外した後でも
-     再びチェックを入れられる。
-    */
-
-  if (phase === "cancellation" || phase === "correction") {
-    return originalSelectedIds.has(subject.id);
-  }
-
-  return false;
+function canToggleSubject(subject) {
+  return !isAlreadyEarned(subject);
 }
 
 /* ========================================
@@ -4175,7 +4045,6 @@ function updateMobileSummary(summary) {
 ======================================== */
 
 function updateSaveAvailability(summary) {
-  const editable = isRegistrationEditable();
 
   const hasBlockingError = currentWarnings.some(
     (warning) => warning.level === "error",
@@ -4183,7 +4052,6 @@ function updateSaveAvailability(summary) {
 
   const disabled =
     previewMode ||
-    !editable ||
     !pageDirty ||
     summary.selectedCount === 0 ||
     hasBlockingError ||
@@ -4195,29 +4063,20 @@ function updateSaveAvailability(summary) {
       button.disabled = disabled;
     });
 
-  elements.restore.disabled = previewMode || !editable || savingEnrollment;
+  elements.restore.disabled = previewMode || savingEnrollment;
 
-  elements.selectRequired.disabled = !editable || savingEnrollment;
+  elements.selectRequired.disabled = savingEnrollment;
 
-  elements.clearOptional.disabled = !editable || savingEnrollment;
+  elements.clearOptional.disabled = savingEnrollment;
 }
 
-function isRegistrationEditable() {
-  if (previewMode) {
-    return true;
-  }
-
-  return ["registration", "correction", "cancellation"].includes(
-    getEffectivePhase(),
-  );
-}
 
 /* ========================================
    前回内容へ戻す
 ======================================== */
 
 async function restorePreviousEnrollment() {
-  if (previewMode || !isRegistrationEditable()) {
+  if (previewMode) {
     return;
   }
 
