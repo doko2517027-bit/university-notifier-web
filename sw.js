@@ -1,5 +1,5 @@
 /* Renewed CareMate service worker: no protected HTML or legacy UI is cached. */
-const CACHE = "caremate-renewed-v10";
+const CACHE = "caremate-renewed-v11";
 const CORE = ["./", "index.html", "offline.html", "ui_preferences.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -13,7 +13,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     for (const name of await caches.keys()) {
-      if (name.startsWith("caremate-") && name !== CACHE) await caches.delete(name);
+      if (name.startsWith("caremate-renewed-") && name !== CACHE) await caches.delete(name);
     }
     await self.clients.claim();
   })());

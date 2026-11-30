@@ -11,16 +11,12 @@ try {
   if ("serviceWorker" in navigator) void navigator.serviceWorker.register(new URL("./sw.js", import.meta.url).href).then(reg => reg.update()).catch(() => {});
   await authPersistenceReady;
   await auth.authStateReady();
-  if (entry?.split("?")[0] !== "login.js") {
-    if (!auth.currentUser || auth.currentUser.uid !== "caremate-2510044") {
-      location.replace("login.html");
-    } else {
-      await callCareMate("checkLegacyCareMateAccess", {});
-      localStorage.setItem("studentNumber", "2510044");
-      localStorage.setItem("loggedIn", "true");
-      await import(entryUrl.href);
-    }
+  if (!auth.currentUser || auth.currentUser.uid !== "caremate-2510044") {
+    location.replace("../index.html");
   } else {
+    await callCareMate("checkLegacyCareMateAccess", {});
+    localStorage.setItem("studentNumber", "2510044");
+    localStorage.setItem("loggedIn", "true");
     await import(entryUrl.href);
   }
 } catch (error) {
@@ -29,6 +25,6 @@ try {
   const message = document.createElement("p");
   message.textContent = error.message || "画面を開けませんでした。";
   const back = document.createElement("a");
-  back.href = "login.html"; back.textContent = "ログイン画面へ";
+  back.href = "../index.html"; back.textContent = "ログイン画面へ";
   document.body.append(message, back);
 }

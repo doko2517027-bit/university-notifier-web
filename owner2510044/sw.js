@@ -12,9 +12,9 @@ caremate-static-v1
 ↓
 caremate-static-v2
 */
-const STATIC_CACHE = "caremate-owner-static-v159";
+const STATIC_CACHE = "caremate-owner-static-v160";
 
-const RUNTIME_CACHE = "caremate-owner-runtime-v159";
+const RUNTIME_CACHE = "caremate-owner-runtime-v160";
 
 const CACHE_NAMES = [STATIC_CACHE, RUNTIME_CACHE];
 
@@ -48,7 +48,6 @@ const CORE_ASSETS = [
 
   "academic_lifecycle.mjs",
 
-  "splash_intro.js?v=20260929-9",
 
   "home_today.js?v=20261001-3",
 
@@ -70,7 +69,6 @@ const CORE_ASSETS = [
 
   "login.html",
 
-  "login.js?v=20261001-2",
 
 
 

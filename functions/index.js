@@ -1376,7 +1376,7 @@ exports.checkLegacyCareMateAccess = onCall(CALL_OPTIONS, async request => {
 });
 exports.authenticateLegacyCareMate = onCall(CALL_OPTIONS, async request => {
   if (String(request.data?.studentNumber || "").trim() !== "2510044") {
-    throw new HttpsError("permission-denied", "この画面は2510044専用です。");
+    throw unauthorized();
   }
   return exports.authenticateCareMate.run(request);
 });
