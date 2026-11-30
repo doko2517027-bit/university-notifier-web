@@ -21997,8 +21997,3 @@ html[data-caremate-photo-background="true"] body {
   .exam-compact-panel[open] > summary span { transform: rotate(180deg); }
   .exam-compact-panel[open] > .card { margin-top: 8px; }
 }
-
-/* 2510044限定ペット入口：メールアイコンの直左に独立した丸ボタンで表示 */
-.home-pet-icon-button{flex:0 0 50px;width:50px;height:50px;border:1px solid #a5b080!important;background:linear-gradient(145deg,#f0f3df,#dfe6c7)!important;color:#596a3d!important;font-size:24px;box-shadow:0 3px 10px #53613a22}
-.home-pet-icon-button[hidden]{display:none!important}
-@media(max-width:430px){.home-pet-icon-button{flex-basis:44px;width:44px;height:44px;font-size:21px}}

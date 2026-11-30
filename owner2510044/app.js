@@ -80,7 +80,6 @@ const homeSearchForm = document.getElementById("homeSearchForm");
 const homeSearchInput = document.getElementById("homeSearchInput");
 const homeReferralCard = document.getElementById("homeReferralCard");
 const homeReferralCount = document.getElementById("homeReferralCount");
-const homePetButton = document.getElementById("homePetButton");
 const examStatusCard = document.getElementById("examStatusCard");
 const examStatusLabel = document.getElementById("examStatusLabel");
 const examStatusText = document.getElementById("examStatusText");
@@ -664,20 +663,16 @@ homeEnrollmentNotice?.addEventListener("click", () => {
 });
 
 function setupHomeReferral() {
-  if (!homeReferralCard && !homePetButton) return;
+  if (!homeReferralCard) return;
   // 管理設定を取得するまでは表示せず、オフ設定時の一瞬の表示を防ぐ。
   if (homeReferralCard) {
     homeReferralCard.hidden = true;
     homeReferralCard.onclick = () => location.assign("referral.html");
   }
-  if (homePetButton) {
-    homePetButton.hidden = true;
-    homePetButton.onclick = () => location.assign("pet.html");
-  }
 }
 
 async function loadHomeReferralSummary() {
-  if (!homeReferralCard && !homePetButton) return;
+  if (!homeReferralCard) return;
   try {
     const call = httpsCallable(functions, "getReferralDashboard");
     const result = await call();
@@ -693,17 +688,7 @@ async function loadHomeReferralSummary() {
     console.warn("友達招待情報を取得できませんでした:", error);
     if (homeReferralCard) homeReferralCard.hidden = true;
   }
-  if (homePetButton) {
-    try {
-      const state = await httpsCallable(functions, "getPetGameState")();
-      const petState = state.data || {};
-      homePetButton.hidden = petState.eligible !== true;
-      homePetButton.title = petState.profile?.name ? `${petState.profile.name}のお世話` : "ペット育成";
-    } catch (error) {
-      console.warn("ペット機能の解放状況を確認できませんでした:", error);
-      homePetButton.hidden = true;
-    }
-  }
+
 }
 
 function academicYearForTransition(date = new Date()) {

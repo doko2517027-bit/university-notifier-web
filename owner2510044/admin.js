@@ -195,14 +195,6 @@ if (
     `;
     menu.append(card);
   }
-  if (menu && !document.getElementById("adminPetShopCard")) {
-    const card = document.createElement("div");
-    card.id = "adminPetShopCard";
-    card.className = "card setting-card admin-menu-card";
-    card.setAttribute("onclick", "location.href='pet_shop_admin.html'");
-    card.innerHTML = `<div class="admin-menu-icon" aria-hidden="true">🛍️</div><h3>ペットショップ管理</h3><p>販売するごはん・おもちゃの追加・修正・削除</p>`;
-    menu.append(card);
-  }
 }
 
 await initializePage([

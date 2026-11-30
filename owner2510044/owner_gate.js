@@ -3,7 +3,7 @@ import { callCareMate } from "../backend_client.js?v=20261201-owner1";
 const entry = document.querySelector("script[data-owner-entry]")?.dataset.ownerEntry;
 try {
   const entryUrl = new URL(entry, location.href);
-  entryUrl.searchParams.set("ownerRelease", "20261201-2");
+  entryUrl.searchParams.set("ownerRelease", "20261201-3");
   await authPersistenceReady;
   await auth.authStateReady();
   if (entry?.split("?")[0] !== "login.js") {
