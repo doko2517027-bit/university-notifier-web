@@ -7,7 +7,7 @@ import {
   loadUserName,
   loadMyRanking,
   setupAdminTab,
-} from "./common.js?owner=20261201-2";
+} from "./common.js?owner=20261201-4";
 import {
   collection,
   doc,

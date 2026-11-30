@@ -1440,10 +1440,10 @@ function setupAutoBackButton() {
 
 export async function initializePage(tasks = []) {
   ensureCalendarNavTab();
-  ensureMateTalkNavTab();
+  ensureOwnerAdminNavTab();
   setupAutoBackButton();
   showPage();
-  // ページ固有データが遅い場合も、保存済みテーマとペットは先に復元する。
+  // ページ固有データが遅い場合も、保存済みテーマを先に復元する。
   void initializeReferralPersonalization();
   initializeGlobalStudyTracking({
     db,
@@ -1471,70 +1471,29 @@ function ensureCalendarNavTab() {
   }
 }
 
-function ensureMateTalkNavTab() {
-  const links = [...document.querySelectorAll('.bottom-nav a[href="requests.html"]')];
-  for (const link of links) link.remove();
-  const isSystemAdmin = studentNumber === "2510044";
-  const navs = [...document.querySelectorAll(".bottom-nav")];
-  for (const nav of navs) {
-    nav.querySelectorAll('a[href="matetalk.html"]').forEach((link) => link.remove());
-    const chat = document.createElement("a");
-    chat.href = "matetalk.html";
-    if (location.pathname.endsWith("/matetalk.html")) chat.classList.add("active");
-    chat.setAttribute("aria-label", "メイトークを開く");
-    chat.innerHTML = '<span class="nav-icon-wrap"><span class="nav-icon">💬</span><span id="mateTalkNavBadge" class="nav-notification-badge" hidden>0</span></span><span>メイトーク</span>';
-    const assignments = nav.querySelector('a[href="assignments.html"]');
-    if (assignments) assignments.insertAdjacentElement("afterend", chat);
-    else nav.append(chat);
-    if (isSystemAdmin) {
-      const settingsTabs = [...nav.querySelectorAll('a[href="settings.html"], #settingsTab')];
-      const adminTab = settingsTabs.shift() || nav.querySelector('a[href="admin.html"]') || document.createElement("a");
-      settingsTabs.forEach((tab) => tab.remove());
-      adminTab.href = "admin.html";
-      adminTab.id = "settingsTab";
-      adminTab.setAttribute("aria-label", "管理画面を開く");
-      adminTab.innerHTML = '<span class="nav-icon-wrap"><span class="nav-icon">👑</span><span id="adminReportBadge" class="nav-notification-badge" hidden>0</span></span><span>管理</span>';
-      if (!adminTab.isConnected) chat.insertAdjacentElement("beforebegin", adminTab);
-    }
+function ensureOwnerAdminNavTab() {
+  document.querySelectorAll('.bottom-nav a[href="requests.html"]').forEach(link => link.remove());
+  if (studentNumber !== "2510044") return;
+  for (const nav of document.querySelectorAll(".bottom-nav")) {
+    const settingsTabs = [...nav.querySelectorAll('a[href="settings.html"], #settingsTab')];
+    const adminTab = settingsTabs.shift() || nav.querySelector('a[href="admin.html"]') || document.createElement("a");
+    settingsTabs.forEach(tab => tab.remove());
+    adminTab.href = "admin.html";
+    adminTab.id = "settingsTab";
+    adminTab.setAttribute("aria-label", "管理画面を開く");
+    adminTab.innerHTML = '<span class="nav-icon-wrap"><span class="nav-icon">👑</span><span id="adminReportBadge" class="nav-notification-badge" hidden>0</span></span><span>管理</span>';
+    if (!adminTab.isConnected) nav.append(adminTab);
   }
-  startMateTalkUnreadBadge();
-}
-
-let stopMateTalkUnreadBadge = null;
-let mateTalkBadgeAuthBound = false;
-function startMateTalkUnreadBadge() {
-  if (mateTalkBadgeAuthBound || !studentNumber || !document.getElementById("mateTalkNavBadge")) return;
-  mateTalkBadgeAuthBound = true;
-  onAuthStateChanged(auth, (user) => {
-    stopMateTalkUnreadBadge?.();
-    stopMateTalkUnreadBadge = null;
-    if (user?.uid !== `caremate-${studentNumber}`) return;
-    const roomQuery = query(collection(db, "mateTalkRooms"), where("participants", "array-contains", studentNumber));
-    stopMateTalkUnreadBadge = onSnapshot(roomQuery, (snapshot) => {
-      const total = snapshot.docs.reduce((sum, item) => {
-        const room = item.data();
-        const unread = Number(room.unreadCount?.[studentNumber] || 0);
-        if (unread) return sum + unread;
-        const sentAt = room.lastMessageAt?.toMillis?.() || 0;
-        const readAt = room.readAt?.[studentNumber]?.toMillis?.() || 0;
-        return sum + (room.lastSenderId && room.lastSenderId !== studentNumber && sentAt > readAt ? 1 : 0);
-      }, 0);
-      document.querySelectorAll("#mateTalkNavBadge").forEach((badge) => {
-        badge.textContent = total > 99 ? "99+" : String(total);
-        badge.hidden = total === 0;
-      });
-    }, (error) => console.warn("メイトークの未読数を取得できませんでした:", error));
-  });
 }
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => {
     ensureCalendarNavTab();
-    ensureMateTalkNavTab();
+    ensureOwnerAdminNavTab();
   }, { once: true });
 } else {
   ensureCalendarNavTab();
-  ensureMateTalkNavTab();
+  ensureOwnerAdminNavTab();
 }
 
 export function showNewsSkeleton(target, count = 3) {

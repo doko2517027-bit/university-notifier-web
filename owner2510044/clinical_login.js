@@ -1,4 +1,4 @@
-import { auth, functions, showPage, showLoadingIndicator, hideLoadingIndicator } from "./common.js?owner=20261201-2";
+import { auth, functions, showPage, showLoadingIndicator, hideLoadingIndicator } from "./common.js?owner=20261201-4";
 import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
 import { signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 const $ = (id) => document.getElementById(id);

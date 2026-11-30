@@ -4,7 +4,7 @@ import {
   loadProfileImage,
   db,
   studentNumber,
-} from "./common.js?owner=20261201-2";
+} from "./common.js?owner=20261201-4";
 import { loadPersonalTimetableData } from "./personal_timetable_data.js?owner=20261201-2";
 import { filterSelectedClassEntries, effectiveClassSelections } from "./class_selection.js?owner=20261201-2";
 import {

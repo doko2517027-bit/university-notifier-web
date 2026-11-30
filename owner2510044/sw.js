@@ -12,9 +12,9 @@ caremate-static-v1
 ↓
 caremate-static-v2
 */
-const STATIC_CACHE = "caremate-static-v156";
+const STATIC_CACHE = "caremate-owner-static-v157";
 
-const RUNTIME_CACHE = "caremate-runtime-v155";
+const RUNTIME_CACHE = "caremate-owner-runtime-v157";
 
 const CACHE_NAMES = [STATIC_CACHE, RUNTIME_CACHE];
 
@@ -58,11 +58,8 @@ const CORE_ASSETS = [
 
   "common.js",
 
-  "matetalk.html",
 
-  "matetalk.css?v=20261016-7",
 
-  "matetalk.js?v=20261016-8",
 
   "vendor/qrcode.min.js?v=20261016-1",
 

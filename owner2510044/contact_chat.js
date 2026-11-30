@@ -1,4 +1,4 @@
-import { db, studentNumber, setupTheme, initializePage } from "./common.js?owner=20261201-2";
+import { db, studentNumber, setupTheme, initializePage } from "./common.js?owner=20261201-4";
 import {
   collection,
   onSnapshot,

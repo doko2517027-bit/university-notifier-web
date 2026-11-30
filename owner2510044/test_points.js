@@ -1,4 +1,4 @@
-import { db, studentNumber } from "./common.js?owner=20261201-2";
+import { db, studentNumber } from "./common.js?owner=20261201-4";
 import {
   doc,
   runTransaction,

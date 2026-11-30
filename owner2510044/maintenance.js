@@ -1,4 +1,4 @@
-import { db, initializePage, setupOfflineAlert } from "./common.js?owner=20261201-2";
+import { db, initializePage, setupOfflineAlert } from "./common.js?owner=20261201-4";
 
 import {
   doc,

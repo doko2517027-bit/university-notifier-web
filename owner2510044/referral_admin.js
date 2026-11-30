@@ -7,7 +7,7 @@ import {
   setupAdminTab,
   isAdmin,
   showToast,
-} from "./common.js?owner=20261201-2";
+} from "./common.js?owner=20261201-4";
 import { getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
 import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-2";

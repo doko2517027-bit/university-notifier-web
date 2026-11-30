@@ -19,7 +19,7 @@ import {
   clearCareMateStoragePreservingDeviceId,
   logoutCareMateSession,
   removeCurrentCareMatePresence,
-} from "./common.js?owner=20261201-2";
+} from "./common.js?owner=20261201-4";
 
 import {
   doc,
@@ -351,7 +351,7 @@ document.getElementById("versionText").textContent = `Version ${VERSION}`;
 
 document.getElementById("unregister").addEventListener("click", async () => {
   const button = document.getElementById("unregister");
-  if (!confirm("CareMateアカウントを完全に削除しますか？\nプロフィール、履修・出席・学習データ、通知設定、お問い合わせ履歴、メイトークのルーム・メッセージ・写真も削除されます。この操作は取り消せません。")) return;
+  if (!confirm("CareMateアカウントを完全に削除しますか？\nプロフィール、履修・出席・学習データ、通知設定、お問い合わせ履歴も削除されます。この操作は取り消せません。")) return;
   const confirmation = prompt(`実行するには学籍番号 ${studentNumber} を入力してください。`);
   if (confirmation !== studentNumber) {
     if (confirmation !== null) alert("学籍番号が一致しないため、削除を中止しました。");

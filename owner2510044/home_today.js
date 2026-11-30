@@ -1,4 +1,4 @@
-import { auth, db, studentNumber } from "./common.js?owner=20261201-2";
+import { auth, db, studentNumber } from "./common.js?owner=20261201-4";
 import { asDate, buildTodayAutomaticItems, findNextLecture, hasTimeElapsed, manualTodoIsDimmed, todayKey } from "./home_today_model.mjs?owner=20261201-2";
 import { parenthesizedClassGroup } from "./class_group_label.mjs?owner=20261201-2";
 import {

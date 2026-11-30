@@ -42,8 +42,7 @@ async function deleteCareMateDataExceptExternalMedia({ db, auth, realtimeDb }, t
     "userDeviceAccess", "calendarAssignments",
     "calendarReminderPreferences", "digitalNotes", "clinicalTraining",
     "referralAccounts", "referralPrivateRewards",
-    "mateTalkProfiles", "mateTalkPrivateProfiles", "mateTalkSchedulePrivacy",
-    "mateTalkRateLimits", "referralHistory", "referralIdentityRegistry",
+    "referralHistory", "referralIdentityRegistry",
   ];
   await Promise.all(directCollections.map((name) =>
     removeDocument(db.collection(name).doc(target))));
@@ -58,15 +57,7 @@ async function deleteCareMateDataExceptExternalMedia({ db, auth, realtimeDb }, t
     removeMatches("referralRegistrationProofs", "studentNumber"),
     removeMatches("referralRegistrationProofs", "inviterStudentNumber"),
     removeMatches("externalAuthChecks", "studentNumber"),
-    removeMatches("mateTalkExchangeIds", "studentNumber"),
-    removeMatches("mateTalkQrTokens", "studentNumber"),
   ]);
-  // A room belongs to all its participants. Removing a departing account removes
-  // the whole room (including nested text/photo messages) for every participant.
-  const talkRooms = await db.collection("mateTalkRooms")
-    .where("participants", "array-contains", target).get();
-  await Promise.all(talkRooms.docs.map((room) => removeDocument(room.ref)));
-
   // Contact conversations also contain nested messages and possible attachments.
   const rankingDays = await db.collection("dailyRanking").listDocuments();
   for (let index = 0; index < rankingDays.length; index += 25) {
@@ -80,7 +71,7 @@ async function deleteCareMateDataExceptExternalMedia({ db, auth, realtimeDb }, t
     if (error?.code !== "auth/user-not-found") throw error;
   }
   await removeDocument(db.collection("users").doc(target));
-  return { deletedMateTalkRooms: talkRooms.size, deletedContacts: matches[0], matchedRecords: matches.reduce((sum, count) => sum + count, 0) };
+  return { deletedContacts: matches[0], matchedRecords: matches.reduce((sum, count) => sum + count, 0) };
 }
 
 module.exports = {
