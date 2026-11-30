@@ -1376,11 +1376,11 @@ async function runExternalAuthCheck(service) {
     updateExternalAuthProgress(progressElement, {
       progress: 100,
       status: response.data?.verified ? "success" : "failed",
-      message: response.data?.verified
+      message: response.data?.message || (response.data?.verified
         ? "認証に成功しました"
         : response.data?.configured === false
           ? "設定されていません"
-          : "認証に失敗しました",
+          : "認証に失敗しました"),
     });
     await loadTargetUser();
   } catch (error) {

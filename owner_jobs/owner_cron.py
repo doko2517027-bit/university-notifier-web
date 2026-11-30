@@ -67,21 +67,20 @@ def update_schedule(db):
 
 
 def sync_course_news(db):
-    # Existing manaba collector remains the source. Mirror only this account's news.
-    for row in db.collection(f"manabaActivity/{OWNER}/items").stream():
+    # Query just course news and fetch its mirrors in one round trip.
+    from google.cloud.firestore_v1.base_query import FieldFilter
+    rows = list(db.collection(f"manabaActivity/{OWNER}/items").where(filter=FieldFilter("category", "==", "course_news")).stream())
+    if not rows:
+        return
+    refs = [db.document(f"{ROOT}/courseNews/{OWNER}/news/{row.id}") for row in rows]
+    mirrors = {snap.id: snap for snap in db.get_all(refs)}
+    for row, target in zip(rows, refs):
         item = row.to_dict() or {}
-        if item.get("category") != "course_news":
+        data = {**item, "course": item.get("courseName", item.get("course", "")), "posted": item.get("updatedAt") or item.get("postedAt") or "", "legacyOwnerScope": OWNER}
+        current = mirrors.get(row.id)
+        if current and current.exists and all(current.to_dict().get(key) == value for key, value in data.items()):
             continue
-        data = {
-            **item, "course": item.get("courseName", item.get("course", "")),
-            "posted": item.get("updatedAt") or item.get("postedAt") or "",
-            "legacyOwnerScope": OWNER,
-        }
-        target = db.document(f"{ROOT}/courseNews/{OWNER}/news/{row.id}")
-        current = target.get()
-        if current.exists and all(current.to_dict().get(key) == value for key, value in data.items()):
-            continue
-        if not current.exists:
+        if not current or not current.exists:
             data["createdAt"] = firestore.SERVER_TIMESTAMP
         target.set(data, merge=True)
 
@@ -161,7 +160,10 @@ def main():
             ("news", lambda: sync_course_news(db)),
         ]:
             try:
+                started = time.monotonic()
+                print(f"Starting owner-only {name}", flush=True)
                 task()
+                print(f"Finished {name}: {time.monotonic() - started:.1f}s", flush=True)
             except Exception as error:
                 errors.append(name)
                 print(f"{name} failed: {type(error).__name__}", flush=True)

@@ -64,12 +64,12 @@ function createOwnerManual({db,FieldValue,HttpsError,manabaRef}) {
      if(!form)throw Error("Active!Mailのログイン画面を確認できませんでした。");
      const payload=new URLSearchParams();for(const m of form[2].matchAll(/<input\b([^>]*)>/gi)){const a=attrs(m[1]);if(a.name)payload.set(a.name,a.value||"");}
      payload.set("am_authid","2510044@sums.ac.jp");payload.set("am_authpasswd",String(decryptStoredCredential(user.activeMailPasswordEncrypted)));await progress(60,"Active!Mailで認証しています");
-     const response=await load(safeUrl(page.url,attrs(form[1]).action||page.url,"activemail.kagoyamail.jp"),{method:"POST",body:payload});const verified=!/name=["']am_authpasswd["']/.test(response.html)&&/<(?:frame|iframe)\b|ログアウト|logout/i.test(response.html);result={configured:true,verified,message:verified?"Active!Mail認証に成功しました。":"Active!Mailのパスワードを確認してください。"};
+     const response=await load(safeUrl(page.url,attrs(form[1]).action||page.url,"activemail.kagoyamail.jp"),{method:"POST",body:payload});const verified=!/name=["']am_authpasswd["']/.test(response.html)&&/<(?:frame|iframe)\b|ログアウト|logout/i.test(response.html);const challenge = !verified && /am_captcha|challenge-platform|captcha/i.test(response.html);result={configured:true,verified,requiresManualVerification:challenge,message:verified?"Active!Mail認証に成功しました。":challenge?"Active!Mail側で画像認証・ブラウザー確認が必要なため、自動確認できません。Active!Mailを直接開いて確認してください。":"Active!Mailのパスワードを確認してください。"};
     }
    }
    const service=request.data.service;const flags={[`${service}Verified`]:result.verified,[`${service}LastCheckedAt`]:FieldValue.serverTimestamp(),[`${service}VerificationError`]:result.verified?null:result.configured?'invalid_credentials':'not_configured'};
-   await db.doc(`${ROOT}/users/2510044`).set(flags,{merge:true});if(service==='manaba')await db.doc('users/2510044').set(flags,{merge:true});
-   await ref.set({...result,status:result.configured?(result.verified?'success':'failed'):'not-configured',progress:100,completedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});return result;
+   if (!result.requiresManualVerification) await db.doc(`${ROOT}/users/2510044`).set(flags,{merge:true});if(service==='manaba')await db.doc('users/2510044').set(flags,{merge:true});
+   await ref.set({...result,status:result.requiresManualVerification?'manual-required':result.configured?(result.verified?'success':'failed'):'not-configured',progress:100,completedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});return result;
   }catch(error){await ref.set({status:"error",progress:100,message:"認証先への接続に失敗しました。時間をおいて再実行してください。",completedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});throw new HttpsError("unavailable","認証先への接続に失敗しました。時間をおいて再実行してください。");}
  }
  async function refresh(request) {
