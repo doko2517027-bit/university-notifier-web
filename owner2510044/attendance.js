@@ -2561,9 +2561,17 @@ function renderSubjectAttendanceList() {
     calculateSubjectAttendance(subject, termRecords),
   );
 
+  // Preserve the user's open/closed sections when refreshed after an edit.
+  const openSubjects = new Set(
+    [...el.subjectList.querySelectorAll("details[data-attendance-subject][open]")]
+      .map(card => card.dataset.attendanceSubject),
+  );
   el.subjectList.innerHTML = statistics
     .map(renderSubjectAttendanceCard)
     .join("");
+  for (const card of el.subjectList.querySelectorAll("details[data-attendance-subject]")) {
+    card.open = openSubjects.has(card.dataset.attendanceSubject);
+  }
 
 }
 
@@ -2895,6 +2903,7 @@ function renderSubjectAttendanceCard(stats) {
 
   return `
         <details
+            data-attendance-subject="${escapeHtml(JSON.stringify([stats.subject.academicYear, stats.subject.semester, stats.subject.subjectId || stats.subject.id || stats.subject.subjectKey || stats.subject.name]))}"
             class="card setting-card attendance-subject-card ${
               eligibilityLost
                 ? "is-eligibility-lost"
