@@ -38,3 +38,12 @@ test('future attendance must not recreate an A-only slot after selecting B',()=>
  const ctx={buildStudentLectures:()=>({lectures:[]}),normalizeSubjectIdentity:x=>x,normalizePeriod:x=>x,normalizeText:x=>x,resolveSelectedClass:()=> 'B',extractClassGroups:()=>['A'],Set,Map};vm.createContext(ctx);vm.runInContext(fn(source,'buildFutureAttendanceLectures'),ctx);
  assert.equal(ctx.buildFutureAttendanceLectures([{subject:'実習',period:1,classGroup:'Aクラス'}],'2027-01-05','ns_yamate',{}).length,0);
 });
+
+test('wrong-class records remain stored but are excluded from attendance display',()=>{
+ const source=fs.readFileSync(new URL('../owner2510044/attendance.js',import.meta.url),'utf8');
+ const ctx={normalizeDate:x=>x,normalizePeriod:x=>String(x),normalizeSubjectIdentity:x=>x,resolveSelectedClass:()=> 'B',effectiveClassSelections:()=>({}),userData:{},scheduleData:{allDays:[{date:'2026-11-24',schedules:[{subject:'社会福祉論',period:4,classGroup:'Aクラス'}]}]},extractClassGroups:v=>String(v||'').match(/[A-Z]/g)||[],CLASS_SELECTION_NONE:'__NONE__'};
+ vm.createContext(ctx);vm.runInContext(fn(source,'recordMatchesSelectedClass'),ctx);
+ const record={date:'2026-11-24',subject:'社会福祉論',period:4,status:'absent'};const original=JSON.stringify(record);
+ assert.equal(ctx.recordMatchesSelectedClass(record),false);assert.equal(JSON.stringify(record),original);
+ assert.equal(ctx.recordMatchesSelectedClass({...record,date:'2026-10-20',classGroup:'Aクラス'}),false);
+});

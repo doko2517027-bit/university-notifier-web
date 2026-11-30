@@ -1791,7 +1791,7 @@ function renderRecordList() {
     return;
   }
 
-  const rows = dedupeAttendanceRecords([...records.values()], recordSessionKey).sort(
+  const rows = dedupeAttendanceRecords([...records.values()], recordSessionKey).filter(recordMatchesSelectedClass).sort(
     (left, right) => Number(left.period || 0) - Number(right.period || 0),
   );
 
@@ -2621,6 +2621,8 @@ function recordMatchesSelectedClass(record) {
   const selected = resolveSelectedClass(effectiveClassSelections(userData), date, subject, period);
   if (!selected) return true;
   if (selected === CLASS_SELECTION_NONE) return false;
+  const recordedGroups = extractClassGroups(record.selectedClassGroup || record.classGroup);
+  if (recordedGroups.length && !recordedGroups.includes(selected)) return false;
   const rows = (scheduleData?.allDays || scheduleData?.days || [])
     .filter(day => day.date === date).flatMap(day => day.schedules || [])
     .filter(row => normalizeSubjectIdentity(row.subject) === normalizeSubjectIdentity(subject)
