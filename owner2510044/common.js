@@ -10,7 +10,7 @@ import {
   onValue,
   onDisconnect,
   serverTimestamp as databaseServerTimestamp,
-} from "./owner_database.js?owner=20261201-6";
+} from "./owner_database.js?owner=20261201-10";
 
 import {
   getFirestore,
@@ -24,7 +24,7 @@ import {
   onSnapshot,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-6";
+} from "./owner_firestore.js?owner=20261201-10";
 
 import {
   initializeApp,
@@ -43,12 +43,12 @@ import {
 import {
   getFunctions,
   httpsCallable,
-} from "./owner_functions.js?owner=20261201-6";
+} from "./owner_functions.js?owner=20261201-10";
 
 import {
   registerDevicePushSubscription,
   requestPushPermissionWithEducation,
-} from "./push_subscription.js?owner=20261201-6";
+} from "./push_subscription.js?owner=20261201-10";
 
 import {
   DEVICE_TOUCH_LAST_SUCCESS_KEY,
@@ -59,10 +59,10 @@ import {
   requiresCareMateReauthentication,
   shouldForceLogoutCareMateSession,
   shouldStartCareMateDeviceTouch,
-} from "./device_touch_controller.mjs?owner=20261201-6";
+} from "./device_touch_controller.mjs?owner=20261201-10";
 
-import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-6";
-import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-6";
+import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-10";
+import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-10";
 const firebaseConfig = {
   apiKey: "AIzaSyAEtS2NGZKqHFh29kmR9OjEpshbC1yvjFY",
   authDomain: "universitynotifier-67517.firebaseapp.com",

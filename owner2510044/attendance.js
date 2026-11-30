@@ -1,3 +1,5 @@
+import { ownerReadErrorMessage } from "./owner_read_policy.mjs?v=20261201-10";
+import { resetOwnerReadBackoff } from "./owner_firestore.js?owner=20261201-10";
 import {
   db,
   studentNumber,
@@ -8,15 +10,15 @@ import {
   updateAssignmentNavBadge,
   updateNewsNavBadge,
   setupAttendanceWebPush,
-} from "./common.js?owner=20261201-6";
+} from "./common.js?owner=20261201-10";
 
 import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   normalizeCourseName,
-} from "./personal_timetable_data.js?owner=20261201-6";
-import { effectiveClassSelections } from "./class_selection.js?owner=20261201-6";
-import { calculateAttendanceEligibility } from "./attendance_eligibility.mjs?owner=20261201-6";
+} from "./personal_timetable_data.js?owner=20261201-10";
+import { effectiveClassSelections } from "./class_selection.js?owner=20261201-10";
+import { calculateAttendanceEligibility } from "./attendance_eligibility.mjs?owner=20261201-10";
 
 import {
   doc,
@@ -24,14 +26,14 @@ import {
   collection,
   getDocs,
   setDoc,
-} from "./owner_firestore.js?owner=20261201-6";
+} from "./owner_firestore.js?owner=20261201-10";
 
 import {
   classifyStartStamp,
   classifyEndStamp,
   getAttendanceActionState,
   ATTENDANCE_STATUS,
-} from "./attendance_rules.js?owner=20261201-6";
+} from "./attendance_rules.js?owner=20261201-10";
 
 import {
   ATTENDANCE_STAMP_SOURCE,
@@ -42,11 +44,11 @@ import {
   stampAttendanceEnd,
   stampAttendanceEarlyLeave,
   markAttendanceAbsent,
-} from "./attendance_stamp.js?owner=20261201-6";
+} from "./attendance_stamp.js?owner=20261201-10";
 
-import { VERSION } from "./version.js?owner=20261201-6";
-import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs?owner=20261201-6";
-import { resolveAttendanceCourseSemester, publishedScheduleSemesterForDate } from "./attendance_course_term.mjs?owner=20261201-6";
+import { VERSION } from "./version.js?owner=20261201-10";
+import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs?owner=20261201-10";
+import { resolveAttendanceCourseSemester, publishedScheduleSemesterForDate } from "./attendance_course_term.mjs?owner=20261201-10";
 
 /* ========================================
    DOM
@@ -214,6 +216,7 @@ let lastLectureCardsHtml = "";
 let pendingAction = null;
 
 let loading = false;
+let attendanceRenderTimer = null;
 
 /*
 最後に出席データを取得した時刻。
@@ -442,14 +445,29 @@ document.addEventListener("click", (event) => {
    ページ読み込み
 ======================================== */
 
+function renderAttendanceLoadError(error) {
+  const message = ownerReadErrorMessage(error);
+  if (el.currentStatus) el.currentStatus.textContent = "再読み込みが必要です";
+  if (!attendanceLastLoadedAt && el.todayList) {
+    const card = document.createElement("div"); card.className = "card setting-card"; card.setAttribute("role", "alert");
+    const text = document.createElement("p"); text.textContent = message;
+    const button = document.createElement("button"); button.type = "button"; button.className = "btn btn-primary"; button.textContent = "再読み込み";
+    button.onclick = () => refreshAttendance(); card.append(text, button); el.todayList.replaceChildren(card);
+    if (el.recordList) el.recordList.textContent = "記録は変更していません。接続回復後に再読み込みしてください。";
+  }
+  showToast(message);
+}
+
 async function initializeAttendance() {
   updateNotificationState();
 
-  await loadAttendanceData();
+  try { await loadAttendanceData(); renderAll(); ensureAttendanceRenderTimer(); } catch (error) { renderAttendanceLoadError(error); }
+}
 
-  renderAll();
+function ensureAttendanceRenderTimer() {
+  if (attendanceRenderTimer) return;
 
-  setInterval(() => {
+  attendanceRenderTimer = setInterval(() => {
     /*
             画面を見ていない間は
             DOMを再生成しない。
@@ -470,11 +488,13 @@ async function refreshAttendance(silent = false) {
   }
 
   try {
+    resetOwnerReadBackoff();
     setRefreshState(true);
 
     await loadAttendanceData();
 
     renderAll();
+    ensureAttendanceRenderTimer();
 
     if (!silent) {
       showToast("出席情報を更新しました。");
@@ -482,7 +502,7 @@ async function refreshAttendance(silent = false) {
   } catch (error) {
     console.error("出席情報更新エラー:", error);
 
-    showToast("出席情報を更新できませんでした。");
+    renderAttendanceLoadError(error);
   } finally {
     setRefreshState(false);
   }

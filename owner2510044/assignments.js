@@ -1,5 +1,5 @@
-import { db, studentNumber, setupTheme, loadProfileImage, loadUserName, initializePage, setupAdminTab, updateAssignmentNavBadge, updateNewsNavBadge } from "./common.js?owner=20261201-6";
-import { doc, getDocFromServer } from "./owner_firestore.js?owner=20261201-6";
+import { db, studentNumber, setupTheme, loadProfileImage, loadUserName, initializePage, setupAdminTab, updateAssignmentNavBadge, updateNewsNavBadge } from "./common.js?owner=20261201-10";
+import { doc, getDocFromServer } from "./owner_firestore.js?owner=20261201-10";
 const list=document.getElementById("assignmentList");
 const search=document.getElementById("assignmentSearch");
 const summary=document.getElementById("assignmentSummary");

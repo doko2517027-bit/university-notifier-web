@@ -1,3 +1,6 @@
+import { personalCurriculum, matchesPersonalCurriculum } from "./owner_curriculum_fallback.mjs?v=20261201-10";
+import { ownerReadErrorMessage } from "./owner_read_policy.mjs?v=20261201-10";
+import { resetOwnerReadBackoff } from "./owner_firestore.js?owner=20261201-10";
 import {
   db,
   studentNumber,
@@ -9,7 +12,7 @@ import {
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-6";
+} from "./common.js?owner=20261201-10";
 
 import {
   collection,
@@ -22,7 +25,7 @@ import {
   query,
   orderBy,
   limit,
-} from "./owner_firestore.js?owner=20261201-6";
+} from "./owner_firestore.js?owner=20261201-10";
 
 
 /* ========================================
@@ -298,6 +301,7 @@ let lastRegistrationAt = null;
 let currentWarnings = [];
 
 let registrationAvailable = true;
+let registrationDataComplete = false;
 
 /* ========================================
    初期化
@@ -306,6 +310,12 @@ let registrationAvailable = true;
 setupTheme(elements.theme);
 
 setupEvents();
+document.getElementById("registrationRetry")?.addEventListener("click", async event => {
+  const button = event.currentTarget;
+  button.disabled = true; button.textContent = "確認中…";
+  resetOwnerReadBackoff();
+  try { await loadRegistrationData(); } finally { button.disabled = false; button.textContent = "再読み込み"; }
+});
 
 if (previewMode) {
   const admin = await isAdmin();
@@ -499,7 +509,7 @@ async function loadRegistrationData() {
       creditRecordSnapshot,
       courseHistorySnapshot,
     ] = await Promise.all([
-      getDoc(configReference),
+      getDoc(configReference).catch(error => ({ data: () => ({}), ownerReadFailed: true })),
 
       getDoc(doc(db, "users", studentNumber)),
 
@@ -507,7 +517,7 @@ async function loadRegistrationData() {
 
       getDocs(collection(db, "users", studentNumber, "enrolledSubjects")),
 
-      getDocs(collection(db, "curricula")),
+      getDocs(collection(db, "curricula")).catch(error => ({ docs: [], ownerReadFailed: true })),
 
       safeGetDocs(collection(db, "users", studentNumber, "creditRecords")),
 
@@ -541,17 +551,15 @@ async function loadRegistrationData() {
       )
       .sort(compareCurricula);
 
-    currentCurriculum = findStudentCurriculum();
-
-    if (!currentCurriculum) {
-      renderUnavailable(
-        "学科・専攻・入学年度に対応するカリキュラムが公開されていません。管理者へ確認してください。",
-        "対象カリキュラムがありません",
-      );
-
-      return;
+    currentCurriculum = findStudentCurriculum() || personalCurriculum({ user: userData, department, major });
+    registrationDataComplete = ![configSnapshot, userSnapshot, subjectSnapshot, enrollmentSnapshot, creditRecordSnapshot, courseHistorySnapshot].some(snapshot => snapshot?.ownerReadFailed || snapshot?.metadata?.fromCache);
+    const notice = document.getElementById("personalCurriculumNotice");
+    if (notice) {
+      notice.hidden = !currentCurriculum.personalFallback;
+      notice.textContent = "卒業要件は未設定です。登録済みの科目から履修を管理できます。卒業可否の判定は行いません。";
     }
-
+    const readOnly = document.getElementById("registrationReadOnlyNotice");
+    if (readOnly) readOnly.hidden = registrationDataComplete;
     allSubjects = subjectSnapshot.docs
       .map((subjectDocument) =>
         normalizeSubject(subjectDocument.id, subjectDocument.data()),
@@ -764,7 +772,8 @@ async function loadRegistrationData() {
     console.error("履修登録データ取得エラー:", error);
 
     renderUnavailable(
-      "履修登録情報を読み込めませんでした。通信状態を確認して、もう一度開いてください。",
+      ownerReadErrorMessage(error),
+      "読み込みできませんでした",
       "読み込みに失敗しました",
     );
   }
@@ -790,6 +799,7 @@ function renderPage() {
   }
 
   renderPhase();
+  if (elements.graduationCard) elements.graduationCard.hidden = currentCurriculum.personalFallback === true;
 
   renderProgress();
   renderRegistrationSteps();
@@ -1084,6 +1094,7 @@ function normalizeSubject(id, data) {
 ======================================== */
 
 function matchesCurriculum(subject) {
+  if (currentCurriculum.personalFallback) return matchesPersonalCurriculum(subject, currentCurriculum);
   if (subject.curriculumIds.length > 0) {
     return subject.curriculumIds.includes(currentCurriculum.curriculumId);
   }
@@ -1597,6 +1608,7 @@ function buildProgress(storedProgress, creditRecords) {
 function renderPhase() {
   elements.phaseBadge.textContent = "随時編集可能";
   elements.phaseBadge.className = "course-phase-badge is-registration";
+  if (elements.graduationCard) elements.graduationCard.hidden = currentCurriculum.personalFallback === true;
   elements.info.textContent = `${config.academicYear}年度 ${config.semester}`;
 
   const summaryParts = [
@@ -1632,6 +1644,7 @@ function renderUnavailable(message, title = "履修登録を利用できませ�
   registrationAvailable = false;
 
   elements.unavailable.hidden = false;
+  elements.phaseBadge.textContent = "再読み込みが必要です";
 
   elements.unavailableTitle.textContent = title;
 
@@ -2093,6 +2106,7 @@ function toggleProgressEditor() {
 }
 
 async function saveCourseProgress() {
+  if (!registrationDataComplete) { showToast("既存データを読み込めるまで保存できません。再読み込みしてください。"); return; }
   const fields = [
     ...elements.progressYearFields.querySelectorAll(
       "[data-history-subject-id]",
@@ -3776,7 +3790,7 @@ function updateSpecialRequirementProgress(summary) {
 function buildWarnings(summary) {
   const warnings = [];
 
-  if (hasPastCourseEntry() && !pastHistoryInitialized) {
+  if (!currentCurriculum.personalFallback && hasPastCourseEntry() && !pastHistoryInitialized) {
     warnings.push({
       level: "error",
       message: "先に過去の履修結果を保存してください。過去科目は学期ごと・全件の一括選択もできます。",
@@ -4052,6 +4066,7 @@ function updateSaveAvailability(summary) {
 
   const disabled =
     previewMode ||
+    !registrationDataComplete ||
     !pageDirty ||
     summary.selectedCount === 0 ||
     hasBlockingError ||
@@ -4267,6 +4282,7 @@ function closeEnrollmentConfirmation() {
 ======================================== */
 
 async function saveEnrollment() {
+  if (!registrationDataComplete) { showToast("保存先に接続できるまで、既存データを守るため保存を停止しています。再読み込みしてください。"); return; }
   if (savingEnrollment || !elements.confirmAgreement.checked) {
     return;
   }
@@ -4707,6 +4723,7 @@ async function safeGetDocs(reference) {
 
     return {
       docs: [],
+      ownerReadFailed: true,
 
       empty: true,
 

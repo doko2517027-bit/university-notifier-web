@@ -5,7 +5,7 @@ import {
   getDocs,
   setDoc,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-6";
+} from "./owner_firestore.js?owner=20261201-10";
 
 export const WEB_PUSH_PUBLIC_KEY =
   "BJk2fKTmfe7AZuXjW-IGMDyis_zN0iZ1B0oiG5MVefZ4n3W9mrBu-xBiWYjG_V6U2b5sGMuVXvKTbrwRKXSAiUs";

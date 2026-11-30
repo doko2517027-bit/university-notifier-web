@@ -1,10 +1,10 @@
-import { db, studentNumber } from "./common.js?owner=20261201-6";
+import { db, studentNumber } from "./common.js?owner=20261201-10";
 
 import {
   doc,
   getDoc,
   updateDoc,
-} from "./owner_firestore.js?owner=20261201-6";
+} from "./owner_firestore.js?owner=20261201-10";
 
 export const CLASS_SELECTION_NONE = "__NONE__";
 export const CLASS_SELECTION_RESET_VERSION = "2026-09-29-v4";

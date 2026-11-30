@@ -90,10 +90,12 @@
 
       <h1>履修する科目を選ぶ</h1>
 
-      <p>科目を選ぶと、単位数と卒業要件がすぐに更新されます</p>
+      <p>科目を選び、履修科目と単位数を確認・登録できます</p>
     </header>
 
     <main class="course-registration-page">
+      <div id="personalCurriculumNotice" class="card setting-card" role="status" hidden></div>
+      <div id="registrationReadOnlyNotice" class="card setting-card" role="status" hidden>一部の記録を取得できませんでした。既存データを守るため、再読み込みが完了するまで保存を停止しています。</div>
       <!-- ========================================
          公開期間・学生情報
     ======================================== -->
@@ -164,6 +166,7 @@
           現在、履修登録は公開されていません。
         </p>
 
+        <button id="registrationRetry" type="button" class="btn btn-primary">再読み込み</button>
         <button id="unavailableBackButton" type="button" class="btn">
           ホームへ戻る
         </button>
@@ -930,6 +933,6 @@
       </a>
     </nav>
 
-    <script type="module" src="owner_gate.js?v=9" data-owner-entry="course_registration.js?v=20261015-1"></script>
+    <script type="module" src="owner_gate.js?v=10" data-owner-entry="course_registration.js?v=20261015-1"></script>
   </body>
 </html>

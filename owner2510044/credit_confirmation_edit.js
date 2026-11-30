@@ -6,12 +6,12 @@ import {
   setupAdminTab,
   showPage,
   showToast,
-} from "./common.js?owner=20261201-6";
+} from "./common.js?owner=20261201-10";
 import {
   readAdminScopeFromUrl,
   matchesAdminScope,
   withAdminScope,
-} from "./admin_scope.js?owner=20261201-6";
+} from "./admin_scope.js?owner=20261201-10";
 import {
   collection,
   doc,
@@ -19,7 +19,7 @@ import {
   getDocs,
   writeBatch,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-6";
+} from "./owner_firestore.js?owner=20261201-10";
 
 const params = new URLSearchParams(location.search);
 const targetStudent = String(params.get("student") || "").replace(/\D/g, "");

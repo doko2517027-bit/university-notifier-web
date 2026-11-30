@@ -1,3 +1,13 @@
+import { createOwnerReadPolicy } from "./owner_read_policy.mjs?v=20261201-10";
+const readBackoffKey = "caremate:2510044:readBackoffUntil";
+const ownerReads = createOwnerReadPolicy({
+  getBlocked: () => { try { return Number(sessionStorage.getItem(readBackoffKey) || 0); } catch { return 0; } },
+  setBlocked: value => { try { if (value) sessionStorage.setItem(readBackoffKey, String(value)); else sessionStorage.removeItem(readBackoffKey); } catch {} },
+});
+export const resetOwnerReadBackoff = () => ownerReads.clear();
+export const getDoc = reference => ownerReads.read(() => sdk.getDoc(reference));
+export const getDocFromServer = reference => ownerReads.read(() => sdk.getDocFromServer(reference));
+export const getDocs = reference => ownerReads.read(() => sdk.getDocs(reference));
 import * as sdk from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 export * from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 const prefix = ["legacyCareMate", "2510044"];

@@ -1,10 +1,10 @@
-import { auth, db, studentNumber } from "./common.js?owner=20261201-6";
-import { asDate, buildTodayAutomaticItems, findNextLecture, hasTimeElapsed, manualTodoIsDimmed, todayKey } from "./home_today_model.mjs?owner=20261201-6";
-import { parenthesizedClassGroup } from "./class_group_label.mjs?owner=20261201-6";
+import { auth, db, studentNumber } from "./common.js?owner=20261201-10";
+import { asDate, buildTodayAutomaticItems, findNextLecture, hasTimeElapsed, manualTodoIsDimmed, todayKey } from "./home_today_model.mjs?owner=20261201-10";
+import { parenthesizedClassGroup } from "./class_group_label.mjs?owner=20261201-10";
 import {
   addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot,
   query, serverTimestamp, setDoc, updateDoc, where,
-} from "./owner_firestore.js?owner=20261201-6";
+} from "./owner_firestore.js?owner=20261201-10";
 import { getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
 const $ = (id) => document.getElementById(id);
