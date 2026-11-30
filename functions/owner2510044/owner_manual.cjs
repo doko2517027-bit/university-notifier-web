@@ -68,7 +68,8 @@ function createOwnerManual({db,FieldValue,HttpsError,manabaRef}) {
     }
    }
    const service=request.data.service;const flags={[`${service}Verified`]:result.verified,[`${service}LastCheckedAt`]:FieldValue.serverTimestamp(),[`${service}VerificationError`]:result.verified?null:result.configured?'invalid_credentials':'not_configured'};
-   if (!result.requiresManualVerification) await db.doc(`${ROOT}/users/2510044`).set(flags,{merge:true});if(service==='manaba')await db.doc('users/2510044').set(flags,{merge:true});
+   if (result.requiresManualVerification) await db.doc(`${ROOT}/users/2510044`).set({activeMailVerified:null,activeMailLastCheckedAt:FieldValue.serverTimestamp(),activeMailVerificationError:"manual_verification_required"},{merge:true});
+   else await db.doc(`${ROOT}/users/2510044`).set(flags,{merge:true});if(service==='manaba')await db.doc('users/2510044').set(flags,{merge:true});
    await ref.set({...result,status:result.requiresManualVerification?'manual-required':result.configured?(result.verified?'success':'failed'):'not-configured',progress:100,completedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});return result;
   }catch(error){await ref.set({status:"error",progress:100,message:"認証先への接続に失敗しました。時間をおいて再実行してください。",completedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});throw new HttpsError("unavailable","認証先への接続に失敗しました。時間をおいて再実行してください。");}
  }
