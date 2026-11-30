@@ -79,7 +79,7 @@ def sync_course_news(db):
     mirrors = {snap.id: snap for snap in db.get_all(refs)}
     for row, target in zip(rows, refs):
         item = row.to_dict() or {}
-        data = {**item, "course": item.get("courseName", item.get("course", "")), "posted": item.get("updatedAt") or item.get("postedAt") or "", "legacyOwnerScope": OWNER}
+        data = {**item, "course": item.get("courseName", item.get("course", "")), "posted": item.get("sourceUpdatedAt") or item.get("dateText") or item.get("postedAt") or item.get("posted") or "", "legacyOwnerScope": OWNER}
         current = mirrors.get(row.id)
         if current and current.exists and all(current.to_dict().get(key) == value for key, value in data.items()):
             continue

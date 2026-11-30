@@ -1,3 +1,4 @@
+import { newsDatePresentation } from "./news_date_policy.mjs?v=20261201-15";
 import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
 import {
   db,
@@ -61,7 +62,7 @@ function showNewsDetail(type, newsId) {
   const richBody = type === "system" && notice.bodyHtml
     ? sanitizeRichNewsHtml(notice.bodyHtml)
     : richNewsHtmlFromText(body);
-  modal.innerHTML = `<div class="news-detail-backdrop" data-close-news-detail></div><article class="news-detail-dialog" role="dialog" aria-modal="true"><button type="button" class="news-detail-close" data-close-news-detail aria-label="閉じる">×</button><div class="news-detail-type">${type === "system" ? "CareMateからのお知らせ" : type === "course" ? "コースニュース" : "大学からのお知らせ"}</div><h2>${escapeNewsText(title)}</h2><time>${escapeNewsText(formatDateTime(notice.createdAt?.toDate?.() || notice.postedAt?.toDate?.() || notice.posted || notice.date || null))}</time><div class="news-detail-body" style="${style}">${richBody}</div></article>`;
+  modal.innerHTML = `<div class="news-detail-backdrop" data-close-news-detail></div><article class="news-detail-dialog" role="dialog" aria-modal="true"><button type="button" class="news-detail-close" data-close-news-detail aria-label="閉じる">×</button><div class="news-detail-type">${type === "system" ? "CareMateからのお知らせ" : type === "course" ? "コースニュース" : "大学からのお知らせ"}</div><h2>${escapeNewsText(title)}</h2><time>${escapeNewsText(newsDatePresentation(notice).label + "：" + newsDatePresentation(notice).text)}</time><div class="news-detail-body" style="${style}">${richBody}</div></article>`;
   document.body.append(modal);
   modal.addEventListener("click", (event) => {
     if (event.target.closest("[data-close-news-detail]")) modal.remove();
@@ -335,8 +336,8 @@ async function loadNews() {
     }))
     .sort(
       (a, b) =>
-        getTimestampMilliseconds(b.postedAt) -
-        getTimestampMilliseconds(a.postedAt),
+        newsDatePresentation(b).timestamp -
+        newsDatePresentation(a).timestamp,
     );
 
   let unreadCount = 0;
@@ -344,7 +345,7 @@ async function loadNews() {
   const html = notices
     .map((notice) => {
       rememberNewsNotice("university", notice);
-      const posted = notice.postedAt?.toDate?.() || null;
+      const dated = newsDatePresentation(notice);
 
       const readId = `university_${notice.id}`;
 
@@ -365,7 +366,7 @@ async function loadNews() {
                 ${isUnread ? `<span class="news-new-label">NEW</span>` : ""}
 
                 <div class="news-date">
-                    日時：${escapeNewsText(formatDateTime(posted))}
+                    ${escapeNewsText(dated.label)}：${escapeNewsText(dated.text)}
                 </div>
 
                 <h2 class="news-summary">${escapeNewsText(notice.title || notice.subject || "大学からのお知らせ")}</h2>
@@ -605,7 +606,7 @@ async function loadCourseNews() {
       ...newsDoc.data(),
     }))
     .sort(
-      (a, b) => parseCourseNewsDate(b.posted) - parseCourseNewsDate(a.posted),
+      (a, b) => newsDatePresentation(b).timestamp - newsDatePresentation(a).timestamp,
     );
 
   let unreadCount = 0;
@@ -631,7 +632,7 @@ async function loadCourseNews() {
                 ${isUnread ? `<span class="news-new-label">NEW</span>` : ""}
 
                 <div class="news-date">
-                    最終更新：${escapeNewsText(formatCourseNewsDate(notice.posted))}
+                    ${escapeNewsText(newsDatePresentation(notice).label)}：${escapeNewsText(newsDatePresentation(notice).text)}
                 </div>
 
                 <div class="news-title">
