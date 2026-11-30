@@ -10,7 +10,7 @@ import {
   syncTargetedSystemNewsInbox,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
 import {
   doc,
@@ -22,9 +22,9 @@ import {
   getDocs,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js";
-import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs";
-import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?v=20261002-1";
+} from "./owner_firestore.js?owner=20261201-2";
+import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-2";
+import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-2";
 function escapeNewsText(value) {
   return String(value || "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",

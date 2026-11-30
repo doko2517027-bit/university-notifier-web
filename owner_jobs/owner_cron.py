@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import tempfile
+import time
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
@@ -109,9 +110,20 @@ def run_notifications():
         raise RuntimeError("Some restored notification jobs failed")
 
 
+def check_manaba(db):
+    import manaba_check
+    reference = db.document("users/2510044")
+    manaba_check.check_student(reference.get())
+    sync_document(db, "assignments/2510044")
+    # Only status flags are mirrored. The credential remains in its existing server-only store.
+    user = reference.get().to_dict() or {}
+    fields = {key: value for key, value in user.items() if key.startswith("manaba") and key != "manabaPasswordEncrypted"}
+    db.document(f"{ROOT}/users/2510044").set(fields, merge=True)
+
+
 def main():
     now = datetime.now(JST)
-    if not 7 <= now.hour < 22 and not (now.hour == 22 and now.minute == 0):
+    if os.getenv("OWNER_FORCE_SYNC") != "true" and not 7 <= now.hour < 22 and not (now.hour == 22 and now.minute == 0):
         return
     account = json.loads(os.environ["FIREBASE_CREDENTIALS"])
     if account.get("project_id") != "universitynotifier-67517":
@@ -122,9 +134,11 @@ def main():
     access = db.document(f"access/caremate-{OWNER}").get().to_dict() or {}
     if access.get("active") is not True:
         return
+    os.environ.setdefault("CARE_CRON_DEADLINE_EPOCH", str(time.time() + 105))
     errors = []
     if now.minute in (0, 30) or os.getenv("OWNER_FORCE_SYNC") == "true":
         for name, task in [
+            ("manaba", lambda: check_manaba(db)),
             ("schedule", lambda: update_schedule(db)),
             ("assignments", lambda: sync_document(db, f"assignments/{OWNER}")),
             ("news", lambda: sync_course_news(db)),

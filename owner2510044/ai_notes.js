@@ -7,7 +7,7 @@ import {
   loadUserName,
   loadMyRanking,
   setupAdminTab,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 import {
   collection,
   doc,
@@ -19,7 +19,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 const $ = (id) => document.getElementById(id);
 

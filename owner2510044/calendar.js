@@ -2,19 +2,19 @@ import {
   db, studentNumber, setupTheme, initializePage, loadProfileImage,
   loadUserName, loadMyRanking, setupAdminTab, updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js";
-import { loadPersonalTimetableData } from "./personal_timetable_data.js?v=20261016-1";
-import { filterSelectedClassEntries, extractClassGroups, effectiveClassSelections } from "./class_selection.js?v=20261015-1";
-import { JAPANESE_HOLIDAYS } from "./calendar_holidays.mjs";
+} from "./common.js?owner=20261201-2";
+import { loadPersonalTimetableData } from "./personal_timetable_data.js?owner=20261201-2";
+import { filterSelectedClassEntries, extractClassGroups, effectiveClassSelections } from "./class_selection.js?owner=20261201-2";
+import { JAPANESE_HOLIDAYS } from "./calendar_holidays.mjs?owner=20261201-2";
 import {
   REMINDER_OPTIONS, dateKey, parsemanabaDeadline, monthCells,
   matchesSharedAudience, safeReminderMinutes, normalizeCalendarView,
   weekDays, shiftCalendarDate,
-} from "./calendar_model.mjs";
+} from "./calendar_model.mjs?owner=20261201-2";
 import {
   collection, doc, getDoc, getDocs, query, where, addDoc, updateDoc,
   deleteDoc, setDoc, serverTimestamp,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({

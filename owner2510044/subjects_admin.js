@@ -11,7 +11,7 @@ import {
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
 import {
   collection,
@@ -21,7 +21,7 @@ import {
   setDoc,
   writeBatch,
   serverTimestamp,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 /* ========================================
    HTML要素

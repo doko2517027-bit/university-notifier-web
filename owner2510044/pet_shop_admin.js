@@ -1,5 +1,5 @@
-import { auth, functions, setupTheme, initializePage, loadProfileImage, loadUserName, loadMyRanking, isAdmin } from "./common.js";
-import { httpsCallable } from "./owner_functions.js";
+import { auth, functions, setupTheme, initializePage, loadProfileImage, loadUserName, loadMyRanking, isAdmin } from "./common.js?owner=20261201-2";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
 
 const $ = (id) => document.getElementById(id);
 const form = $("petItemForm");

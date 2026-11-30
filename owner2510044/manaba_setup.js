@@ -1,15 +1,16 @@
+import { callCareMate } from "../backend_client.js?v=20261201-owner1";
 import {
   db,
   initializePage,
   encryptData,
   setupOfflineAlert,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
 import {
   doc,
   getDoc,
   updateDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 const manabaPassword = document.getElementById("manabaPassword");
 const savePassword = document.getElementById("savePassword");
@@ -44,17 +45,7 @@ savePassword.addEventListener("click", async () => {
 
   const user = userSnap.data();
 
-  const encrypted = await encryptData(manabaPassword.value.trim());
-
-  await updateDoc(userRef, {
-    manabaPasswordEncrypted: encrypted,
-    manabaSetupSkipped: false,
-    manabaResetRequired: false,
-    manabaVerified: null,
-    manabaVerifiedAt: null,
-    manabaVerificationError: null,
-  });
-
+  await callCareMate("ownerSetMyManabaPassword", { password: manabaPassword.value });
   localStorage.setItem("registered", "true");
   localStorage.setItem("loggedIn", "true");
   localStorage.setItem("studentNumber", value);

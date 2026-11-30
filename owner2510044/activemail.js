@@ -5,13 +5,13 @@ import {
   showToast,
   setupOfflineAlert,
   updateNewsNavBadge,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
 import {
   doc,
   getDoc,
   updateDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 let unread = 0;
 

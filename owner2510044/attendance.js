@@ -8,15 +8,15 @@ import {
   updateAssignmentNavBadge,
   updateNewsNavBadge,
   setupAttendanceWebPush,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
 import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   normalizeCourseName,
-} from "./personal_timetable_data.js?v=20260929-4";
-import { effectiveClassSelections } from "./class_selection.js?v=20261015-1";
-import { calculateAttendanceEligibility } from "./attendance_eligibility.mjs?v=20261015-1";
+} from "./personal_timetable_data.js?owner=20261201-2";
+import { effectiveClassSelections } from "./class_selection.js?owner=20261201-2";
+import { calculateAttendanceEligibility } from "./attendance_eligibility.mjs?owner=20261201-2";
 
 import {
   doc,
@@ -24,14 +24,14 @@ import {
   collection,
   getDocs,
   setDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 import {
   classifyStartStamp,
   classifyEndStamp,
   getAttendanceActionState,
   ATTENDANCE_STATUS,
-} from "./attendance_rules.js";
+} from "./attendance_rules.js?owner=20261201-2";
 
 import {
   ATTENDANCE_STAMP_SOURCE,
@@ -42,11 +42,11 @@ import {
   stampAttendanceEnd,
   stampAttendanceEarlyLeave,
   markAttendanceAbsent,
-} from "./attendance_stamp.js";
+} from "./attendance_stamp.js?owner=20261201-2";
 
-import { VERSION } from "./version.js";
-import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs";
-import { resolveAttendanceCourseSemester, publishedScheduleSemesterForDate } from "./attendance_course_term.mjs";
+import { VERSION } from "./version.js?owner=20261201-2";
+import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs?owner=20261201-2";
+import { resolveAttendanceCourseSemester, publishedScheduleSemesterForDate } from "./attendance_course_term.mjs?owner=20261201-2";
 
 /* ========================================
    DOM

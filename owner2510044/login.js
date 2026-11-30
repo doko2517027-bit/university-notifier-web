@@ -1,7 +1,7 @@
 import { auth } from "../auth_core.js?v=20261107-1";
 import { signInWithCustomToken } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-import { callCareMate } from "../backend_client.js?v=20261030-1";
-import { doc, getDoc } from "./owner_firestore.js";
+import { callCareMate } from "../backend_client.js?v=20261201-owner1";
+import { doc, getDoc } from "./owner_firestore.js?owner=20261201-2";
 import { db } from "../auth_core.js?v=20261107-1";
 document.body.classList.remove("page-loading", "page-busy");
 document.body.classList.add("page-loaded");

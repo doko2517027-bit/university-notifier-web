@@ -4,14 +4,14 @@ import {
   loadProfileImage,
   db,
   studentNumber,
-} from "./common.js";
-import { loadPersonalTimetableData } from "./personal_timetable_data.js?v=20261016-1";
-import { filterSelectedClassEntries, effectiveClassSelections } from "./class_selection.js?v=20261015-1";
+} from "./common.js?owner=20261201-2";
+import { loadPersonalTimetableData } from "./personal_timetable_data.js?owner=20261201-2";
+import { filterSelectedClassEntries, effectiveClassSelections } from "./class_selection.js?owner=20261201-2";
 import {
   doc,
   getDoc,
   updateDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 const list = document.getElementById("personalTimetableList"),
   count = document.getElementById("timetableCourseCount");
 const escapeHtml = (v) =>

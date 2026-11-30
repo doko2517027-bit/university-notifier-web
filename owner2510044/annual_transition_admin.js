@@ -6,14 +6,14 @@ import {
   setupAdminTab,
   showPage,
   showToast,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 import {
   readAdminScopeFromUrl,
   matchesAdminScope,
   scopeLabel,
   withAdminScope,
-} from "./admin_scope.js";
-import { formatAcademicGrade } from "./grade_display.mjs";
+} from "./admin_scope.js?owner=20261201-2";
+import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-2";
 import {
   collection,
   doc,
@@ -21,7 +21,7 @@ import {
   getDocs,
   setDoc,
   serverTimestamp,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 const scope = readAdminScopeFromUrl();
 const scopeLabelNode = document.getElementById("annualScopeLabel");

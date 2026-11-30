@@ -4,7 +4,7 @@ import {
   setupTheme,
   initializePage,
   isAdmin,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 import {
   collection,
   onSnapshot,
@@ -14,7 +14,7 @@ import {
   updateDoc,
   serverTimestamp,
   addDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 const target = new URLSearchParams(location.search).get("studentNumber"),
   list = document.getElementById("contactList"),
   title = document.getElementById("pageTitle"),

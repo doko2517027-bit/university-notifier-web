@@ -1390,6 +1390,21 @@ if (process.env.CAREMATE_RUNTIME_SERVICE_ACCOUNT) {
     exports[method] = { run: async request => {
       await requireLegacyOwner(request);
       if (name === "changeCareMatePassword") return exports.changeCareMatePassword.run(request);
+      if (name === "runExternalAuthCheck" && request.data?.service === "manaba") {
+        if (request.data?.studentNumber !== "2510044" || !/^[a-zA-Z0-9_-]{20,100}$/.test(request.data?.requestId || "")) {
+          throw new HttpsError("invalid-argument", "確認対象が正しくありません。");
+        }
+        const user = (await db.doc("users/2510044").get()).data() || {};
+        const verified = user.manabaVerified === true;
+        const configured = user.manabaCredentialConfigured === true;
+        const message = verified ? "直近の課題取得でmanaba認証を確認しています。" : "次回の30分ごとの更新で認証を確認します。";
+        await db.doc("legacyCareMate/2510044/externalAuthChecks/" + request.data.requestId).set({
+          status: verified ? "success" : "not-configured", progress: 100, message,
+          verified, configured, updatedAt: FieldValue.serverTimestamp(),
+        });
+        return { verified, configured, message };
+      }
+
       return handler.run(request);
     } };
   }
@@ -1419,3 +1434,12 @@ exports.runLegacyCareMateNotifications = onCall(CALL_OPTIONS, async request => {
   }, { merge: true });
   return { results };
 });
+
+exports.ownerSetMyManabaPassword = { run: async request => {
+  await requireLegacyOwner(request);
+  await exports.setMyManabaPassword.run(request);
+  await db.doc("legacyCareMate/2510044/users/2510044").set({
+    manabaCredentialConfigured: true, manabaVerified: null, manabaResetRequired: false,
+  }, { merge: true });
+  return { changed: true };
+} };

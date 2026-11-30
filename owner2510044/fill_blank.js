@@ -1,12 +1,12 @@
-import { db, setupTheme, initializePage, loadProfileImage } from "./common.js";
+import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261201-2";
 
 import {
   doc,
   getDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
-import { reportWrongAnswer } from "./question_report.js";
-import { awardDailyQuestionPoints } from "./test_points.js";
+import { reportWrongAnswer } from "./question_report.js?owner=20261201-2";
+import { awardDailyQuestionPoints } from "./test_points.js?owner=20261201-2";
 import {
   loadTestSession,
   createNewTestSession,
@@ -14,19 +14,19 @@ import {
   scrubberHtml,
   setupScrubber,
   finishTest,
-} from "./test_session.js";
+} from "./test_session.js?owner=20261201-2";
 import {
   studyPointHtml,
   studySearchHtml,
   setupStudyTools,
   refreshTotalPoints,
-} from "./study_tools.js";
+} from "./study_tools.js?owner=20261201-2";
 import {
   startStudyTimer,
   stopExamStudyTimer,
   markQuestionShown,
   recordQuestionAttempt,
-} from "./study_tracking.js?v=20261009-2";
+} from "./study_tracking.js?owner=20261201-2";
 
 const themeButton = document.getElementById("themeButton");
 const topProfileImage = document.getElementById("topProfileImage");

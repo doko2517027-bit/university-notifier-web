@@ -6,7 +6,7 @@ import {
   setupTheme,
   initializePage,
   showToast,
-} from "./common.js?v=20261016-3";
+} from "./common.js?owner=20261201-2";
 import {
   collection,
   doc,
@@ -18,8 +18,8 @@ import {
   setDoc,
   where,
   limit,
-} from "./owner_firestore.js";
-import { httpsCallable } from "./owner_functions.js";
+} from "./owner_firestore.js?owner=20261201-2";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
 
 const ADMIN_ID = "2510044";
 const $ = (id) => document.getElementById(id);

@@ -9,7 +9,7 @@ import {
   onValue,
   onDisconnect,
   serverTimestamp as databaseServerTimestamp,
-} from "./owner_database.js";
+} from "./owner_database.js?owner=20261201-2";
 
 import {
   getFirestore,
@@ -23,7 +23,7 @@ import {
   onSnapshot,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 import {
   initializeApp,
@@ -42,12 +42,12 @@ import {
 import {
   getFunctions,
   httpsCallable,
-} from "./owner_functions.js";
+} from "./owner_functions.js?owner=20261201-2";
 
 import {
   registerDevicePushSubscription,
   requestPushPermissionWithEducation,
-} from "./push_subscription.js";
+} from "./push_subscription.js?owner=20261201-2";
 
 import {
   DEVICE_TOUCH_LAST_SUCCESS_KEY,
@@ -58,10 +58,10 @@ import {
   requiresCareMateReauthentication,
   shouldForceLogoutCareMateSession,
   shouldStartCareMateDeviceTouch,
-} from "./device_touch_controller.mjs";
+} from "./device_touch_controller.mjs?owner=20261201-2";
 
-import { describePresenceDevice } from "./presence_device_label.mjs";
-import { initializeGlobalStudyTracking } from "./study_tracking.js?v=20261009-2";
+import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-2";
+import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-2";
 const firebaseConfig = {
   apiKey: "AIzaSyAEtS2NGZKqHFh29kmR9OjEpshbC1yvjFY",
   authDomain: "universitynotifier-67517.firebaseapp.com",
@@ -1240,13 +1240,9 @@ export async function loadUserName(element, user = null) {
     ),
   ]);
 
-  if (!userSnap.exists()) {
-    element.textContent = "Unknownさん";
-
-    return;
-  }
-
-  const name = userSnap.data().name || "Unknown";
+  const ownProfile = userSnap.exists() ? userSnap.data() :
+    user || (await getDoc(doc(db, "users", studentNumber))).data() || {};
+  const name = ownProfile.name || ownProfile.fullName || studentNumber;
 
   const point = userPointSnap.exists() ? userPointSnap.data().point || 0 : 0;
 

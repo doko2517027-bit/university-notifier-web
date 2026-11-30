@@ -13,16 +13,16 @@ import {
   updateAccentColor,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
 import {
   doc,
   getDoc,
   setDoc,
   serverTimestamp,
-} from "./owner_firestore.js";
-import { formatAcademicGrade } from "./grade_display.mjs";
-import { initialGradeForStudent } from "./academic_lifecycle.mjs";
+} from "./owner_firestore.js?owner=20261201-2";
+import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-2";
+import { initialGradeForStudent } from "./academic_lifecycle.mjs?owner=20261201-2";
 
 /* ========================================
    HTML要素

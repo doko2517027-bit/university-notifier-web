@@ -1,11 +1,11 @@
-import { db, studentNumber, isAdmin, showPage } from "./common.js";
+import { db, studentNumber, isAdmin, showPage } from "./common.js?owner=20261201-2";
 import {
   doc,
   getDoc,
   setDoc,
   updateDoc,
   serverTimestamp,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 const reportId = new URLSearchParams(location.search).get("reportId");
 const questionInput = document.getElementById("editReportedQuestion"),
   choicesInput = document.getElementById("editReportedChoices"),

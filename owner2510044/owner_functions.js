@@ -1,4 +1,4 @@
-import { callCareMate } from "../backend_client.js?v=20261030-1";
+import { callCareMate } from "../backend_client.js?v=20261201-owner1";
 export { getFunctions } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-functions.js";
 export const httpsCallable = (_functions, name) => data =>
   callCareMate(name === "authenticateCareMate" ? "authenticateLegacyCareMate" :

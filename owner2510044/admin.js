@@ -1,4 +1,4 @@
-import { VERSION } from "./version.js";
+import { VERSION } from "./version.js?owner=20261201-2";
 
 import {
   getAdminScope,
@@ -6,7 +6,7 @@ import {
   scopeLabel,
   withAdminScope,
   matchesAdminScope,
-} from "./admin_scope.js";
+} from "./admin_scope.js?owner=20261201-2";
 
 import {
   db,
@@ -23,7 +23,7 @@ import {
   updateAssignmentNavBadge,
   updateNewsNavBadge,
   logoutCareMateSession,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
 import { getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
@@ -36,9 +36,9 @@ import {
   getDocs,
   onSnapshot,
   serverTimestamp,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
-import { registerDevicePushSubscription } from "./push_subscription.js";
+import { registerDevicePushSubscription } from "./push_subscription.js?owner=20261201-2";
 
 /* ========================================
    HTML要素

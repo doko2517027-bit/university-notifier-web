@@ -1,6 +1,6 @@
-import { dateKey, matchesSharedAudience, parsemanabaDeadline } from "./calendar_model.mjs";
-import { PERIOD_TIMES } from "./attendance_policy.js";
-import { formatClassGroupLabel } from "./class_group_label.mjs";
+import { dateKey, matchesSharedAudience, parsemanabaDeadline } from "./calendar_model.mjs?owner=20261201-2";
+import { PERIOD_TIMES } from "./attendance_policy.js?owner=20261201-2";
+import { formatClassGroupLabel } from "./class_group_label.mjs?owner=20261201-2";
 
 export function asDate(value) {
   const date = value?.toDate?.() || (value ? new Date(value) : null);

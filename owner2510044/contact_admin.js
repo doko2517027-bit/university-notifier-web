@@ -5,11 +5,11 @@ import {
   initializePage,
   isAdmin,
   setupAdminTab,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 import {
   collection,
   onSnapshot,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 const list = document.getElementById("contactList");
 setupTheme(document.getElementById("themeButton"));

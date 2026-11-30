@@ -9,8 +9,8 @@ import {
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js";
-import { httpsCallable } from "./owner_functions.js";
+} from "./common.js?owner=20261201-2";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
 
 const $ = (id) => document.getElementById(id);
 let dashboard = null;

@@ -11,7 +11,7 @@ import {
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
 import {
   collection,
@@ -24,9 +24,9 @@ import {
   orderBy,
   onSnapshot,
   serverTimestamp,
-} from "./owner_firestore.js";
-import { cloudinaryNewsAttachmentUrl, validNewsAttachments } from "./news_attachments.mjs";
-import { formatAcademicGrade } from "./grade_display.mjs";
+} from "./owner_firestore.js?owner=20261201-2";
+import { cloudinaryNewsAttachmentUrl, validNewsAttachments } from "./news_attachments.mjs?owner=20261201-2";
+import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-2";
 import {
   applyRichNewsCommand,
   getRichNewsEditorHtml,
@@ -34,7 +34,7 @@ import {
   richNewsHtmlFromText,
   sanitizeRichNewsHtml,
   setRichNewsEditorContent,
-} from "./news_rich_text.mjs?v=20261002-1";
+} from "./news_rich_text.mjs?owner=20261201-2";
 
 /* ========================================
    HTML要素

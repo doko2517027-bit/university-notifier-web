@@ -11,9 +11,9 @@ import {
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 import { getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-import { httpsCallable } from "./owner_functions.js";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
 
 const $ = (id) => document.getElementById(id);
 const PROVIDER_COLORS = ["#0f9d8a", "#5a7bea", "#f4a340", "#a66ee7", "#e86478", "#718096"];

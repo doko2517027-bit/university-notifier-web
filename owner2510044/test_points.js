@@ -1,10 +1,10 @@
-import { db, studentNumber } from "./common.js";
+import { db, studentNumber } from "./common.js?owner=20261201-2";
 import {
   doc,
   runTransaction,
   serverTimestamp,
   setDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 export function localDateKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -110,7 +110,7 @@ export async function awardDailyQuestionPoints({
 }
 
 // Firestore FieldValue.increment と同じ変換値。CDNの循環importを避けるため遅延利用する。
-import { increment } from "./owner_firestore.js";
+import { increment } from "./owner_firestore.js?owner=20261201-2";
 function incrementValue(value) {
   return increment(value);
 }

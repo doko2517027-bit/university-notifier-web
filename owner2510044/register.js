@@ -6,25 +6,25 @@ import {
   encryptData,
   signInCareMateAuth,
   refreshAdminClaim,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
-import { httpsCallable } from "./owner_functions.js";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
 
 import {
   doc,
   setDoc,
   getDoc,
   updateDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
-import { VERSION } from "./version.js";
-import { admissionYearFromStudentNumber, initialGradeForStudent } from "./academic_lifecycle.mjs";
+import { VERSION } from "./version.js?owner=20261201-2";
+import { admissionYearFromStudentNumber, initialGradeForStudent } from "./academic_lifecycle.mjs?owner=20261201-2";
 
 import {
   ensurePushSubscription,
   requestPushPermissionWithEducation,
   savePushSubscription,
-} from "./push_subscription.js";
+} from "./push_subscription.js?owner=20261201-2";
 
 const version = document.getElementById("version");
 

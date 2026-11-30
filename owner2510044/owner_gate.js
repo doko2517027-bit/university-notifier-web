@@ -1,7 +1,9 @@
 import { auth, authPersistenceReady } from "../auth_core.js?v=20261107-1";
-import { callCareMate } from "../backend_client.js?v=20261030-1";
+import { callCareMate } from "../backend_client.js?v=20261201-owner1";
 const entry = document.querySelector("script[data-owner-entry]")?.dataset.ownerEntry;
 try {
+  const entryUrl = new URL(entry, location.href);
+  entryUrl.searchParams.set("ownerRelease", "20261201-2");
   await authPersistenceReady;
   await auth.authStateReady();
   if (entry?.split("?")[0] !== "login.js") {
@@ -11,10 +13,10 @@ try {
       await callCareMate("checkLegacyCareMateAccess", {});
       localStorage.setItem("studentNumber", "2510044");
       localStorage.setItem("loggedIn", "true");
-      await import(new URL(entry, location.href).href);
+      await import(entryUrl.href);
     }
   } else {
-    await import(new URL(entry, location.href).href);
+    await import(entryUrl.href);
   }
 } catch (error) {
   document.body.classList.remove("page-loading", "page-busy");

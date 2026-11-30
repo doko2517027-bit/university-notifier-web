@@ -1,6 +1,6 @@
-import { VERSION } from "./version.js";
-import { savedExternalPasswordFields } from "./settings_password_fields.mjs";
-import { academicYearAt, canReviseAnnualResponse, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs";
+import { VERSION } from "./version.js?owner=20261201-2";
+import { savedExternalPasswordFields } from "./settings_password_fields.mjs?owner=20261201-2";
+import { academicYearAt, canReviseAnnualResponse, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-2";
 import {
   db,
   auth,
@@ -19,7 +19,7 @@ import {
   clearCareMateStoragePreservingDeviceId,
   logoutCareMateSession,
   removeCurrentCareMatePresence,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
 import {
   doc,
@@ -29,16 +29,16 @@ import {
   addDoc,
   collection,
   serverTimestamp,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 import { signOut } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-import { httpsCallable } from "./owner_functions.js";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
 
 import {
   getCareMatePushRegistrationStatus,
   registerDevicePushSubscription,
   requestPushPermissionWithEducation,
-} from "./push_subscription.js?v=20261008-1";
+} from "./push_subscription.js?owner=20261201-2";
 
 const root = document.documentElement;
 
@@ -252,9 +252,13 @@ async function saveExternalPassword(kind) {
   button.disabled = true;
   try {
     await requireOwnLogin();
-    const encrypted = await encryptData(input.value);
-    const fields = savedExternalPasswordFields(kind, encrypted);
-    await updateDoc(doc(db, "users", studentNumber), fields);
+    if (kind === "manaba") {
+      await httpsCallable(functions, "setMyManabaPassword")({ password: input.value });
+    } else {
+      const encrypted = await encryptData(input.value);
+      const fields = savedExternalPasswordFields(kind, encrypted);
+      await updateDoc(doc(db, "users", studentNumber), fields);
+    }
     input.value = "";
     alert("CareMateに保存したパスワードを更新しました。次回の連携時に確認されます。");
   } catch (error) {

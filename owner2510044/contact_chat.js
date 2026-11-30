@@ -1,4 +1,4 @@
-import { db, studentNumber, setupTheme, initializePage } from "./common.js";
+import { db, studentNumber, setupTheme, initializePage } from "./common.js?owner=20261201-2";
 import {
   collection,
   onSnapshot,
@@ -8,7 +8,7 @@ import {
   updateDoc,
   serverTimestamp,
   addDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 const list = document.getElementById("contactList"),
   listeners = new Map();
 setupTheme(document.getElementById("themeButton"));

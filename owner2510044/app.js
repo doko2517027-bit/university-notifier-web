@@ -18,15 +18,15 @@ import {
   updateNewsNavBadge,
   setupAttendanceWebPush,
   studentAcademicContext,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 
-import { httpsCallable } from "./owner_functions.js";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
 
 import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   isCommonScheduleEvent,
-} from "./personal_timetable_data.js?v=20261016-1";
+} from "./personal_timetable_data.js?owner=20261201-2";
 
 import {
   setupClassSelection,
@@ -34,11 +34,11 @@ import {
   setClassSelectionSchedule,
   applyClassSelections,
   effectiveClassSelections,
-} from "./class_selection.js?v=20261015-1";
-import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?v=20261001-3";
-import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs";
-import { resolveCourseLink } from "./course_link_resolver.mjs";
-import { getCareMatePushRegistrationStatus } from "./push_subscription.js?v=20261009-1";
+} from "./class_selection.js?owner=20261201-2";
+import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-2";
+import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-2";
+import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261201-2";
+import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261201-2";
 
 import {
   doc,
@@ -56,15 +56,15 @@ import {
   limit,
   writeBatch,
   arrayUnion,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 
 import {
   getIdTokenResult,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
-import { VERSION } from "./version.js";
-import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs";
+import { VERSION } from "./version.js?owner=20261201-2";
+import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-2";
 
 document.getElementById("version").textContent = `Version ${VERSION}`;
 
@@ -1225,7 +1225,7 @@ function renderAuthSetupCards(user) {
 
   const cards = [];
 
-  if (!user.manabaPasswordEncrypted || user.manabaResetRequired === true) {
+  if ((!user.manabaPasswordEncrypted && !user.manabaCredentialConfigured) || user.manabaResetRequired === true) {
     const needsReset = user.manabaResetRequired === true;
     cards.push(`
             <div class="card setting-card"

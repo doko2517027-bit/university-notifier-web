@@ -6,14 +6,14 @@ import {
   getRankMark,
   getAnonymousRankingName,
   getRankingUserMap,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 import {
   collection,
   doc,
   getDoc,
   onSnapshot,
-} from "./owner_firestore.js";
-import { localDateKey } from "./test_points.js";
+} from "./owner_firestore.js?owner=20261201-2";
+import { localDateKey } from "./test_points.js?owner=20261201-2";
 
 const dailyPoint = document.getElementById("dailyPoint");
 const dailyRank = document.getElementById("dailyRank");

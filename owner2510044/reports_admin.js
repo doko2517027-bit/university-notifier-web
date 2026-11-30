@@ -6,7 +6,7 @@ import {
   setupAdminTab,
   showPage,
   showToast,
-} from "./common.js";
+} from "./common.js?owner=20261201-2";
 import {
   collection,
   doc,
@@ -16,7 +16,7 @@ import {
   query,
   serverTimestamp,
   updateDoc,
-} from "./owner_firestore.js";
+} from "./owner_firestore.js?owner=20261201-2";
 const openList = document.getElementById("openReportList"),
   resolvedList = document.getElementById("resolvedReportList"),
   openSection = document.getElementById("openReportsSection"),

@@ -1,5 +1,5 @@
-import { auth, functions, studentNumber } from "./common.js";
-import { httpsCallable } from "./owner_functions.js";
+import { auth, functions, studentNumber } from "./common.js?owner=20261201-2";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
 
 const $ = (id) => document.getElementById(id);
 const state = { data: null, selectedSpecies: "", busy: false, selectedFood: null, roamTimer: 0, walkTimer: 0, petGesture: false, lastLeft: 50, lastBottom: window.matchMedia("(max-width:700px) and (orientation:portrait)").matches ? 24 : 11 };
