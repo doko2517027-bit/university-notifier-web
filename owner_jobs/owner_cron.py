@@ -123,7 +123,7 @@ def check_manaba(db):
 
 def main():
     now = datetime.now(JST)
-    if os.getenv("OWNER_FORCE_SYNC") != "true" and not 7 <= now.hour < 22 and not (now.hour == 22 and now.minute == 0):
+    if not 7 <= now.hour < 22 and not (now.hour == 22 and now.minute == 0):
         return
     account = json.loads(os.environ["FIREBASE_CREDENTIALS"])
     if account.get("project_id") != "universitynotifier-67517":
@@ -136,7 +136,7 @@ def main():
         return
     os.environ.setdefault("CARE_CRON_DEADLINE_EPOCH", str(time.time() + 105))
     errors = []
-    if now.minute in (0, 30) or os.getenv("OWNER_FORCE_SYNC") == "true":
+    if now.minute in (0, 30):
         for name, task in [
             ("manaba", lambda: check_manaba(db)),
             ("schedule", lambda: update_schedule(db)),
