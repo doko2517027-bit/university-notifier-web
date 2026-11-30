@@ -1,9 +1,8 @@
 import { auth, authPersistenceReady } from "../auth_core.js?v=20261107-1";
-import { callCareMate } from "../backend_client.js?v=20261201-owner1";
 const entry = document.querySelector("script[data-owner-entry]")?.dataset.ownerEntry;
 try {
   const entryUrl = new URL(entry, location.href);
-  entryUrl.searchParams.set("ownerRelease", "20261201-8");
+  entryUrl.searchParams.set("ownerRelease", "20261201-9");
   // Remove retired navigation left in stale DOM and this account's invitation display cache.
   document.querySelectorAll('a[href="matetalk.html"], #mateTalkNavBadge').forEach(node => node.remove());
   if (localStorage.getItem("theme") !== "dark") localStorage.setItem("theme", "light");
@@ -14,9 +13,12 @@ try {
   if (!auth.currentUser || auth.currentUser.uid !== "caremate-2510044") {
     location.replace("../index.html");
   } else {
-    await callCareMate("checkLegacyCareMateAccess", {});
+    const token = await auth.currentUser.getIdTokenResult();
+    if (token.claims.studentNumber !== "2510044") throw new Error("この画面は利用できません。");
     localStorage.setItem("studentNumber", "2510044");
     localStorage.setItem("loggedIn", "true");
+    document.body.classList.remove("page-loading", "page-busy");
+    document.body.classList.add("page-loaded");
     await import(entryUrl.href);
   }
 } catch (error) {

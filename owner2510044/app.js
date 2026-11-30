@@ -1,3 +1,8 @@
+function withHomeLoadDeadline(task) {
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("ホーム情報の取得がタイムアウトしました。")), 10000); });
+  return Promise.race([task, timeout]).finally(() => clearTimeout(timer));
+}
 import {
   db,
   functions,
@@ -409,7 +414,7 @@ async function startApp() {
                    ├ 同時
         users      ┘
         */
-    const [systemSnap, userSnap] = await Promise.all([
+    const [systemSnap, userSnap] = await withHomeLoadDeadline(Promise.all([
       getDoc(doc(db, "system", "app")),
 
       /*
@@ -418,7 +423,7 @@ async function startApp() {
             必ずサーバーの最新値を読む。
             */
       getDocFromServer(doc(db, "users", studentNumber)),
-    ]);
+    ]));
 
     const system = systemSnap.exists() ? systemSnap.data() : {};
 
@@ -484,7 +489,12 @@ async function startApp() {
 
     showPage();
     const todayStatus = document.getElementById("homeTodayStatus");
-    if (todayStatus) todayStatus.textContent = "今日の情報を読み込めませんでした。";
+    if (todayStatus) todayStatus.textContent = "現在、データを読み込めません。時間をおいて再表示してください。";
+    if (lectureScheduleDetail) lectureScheduleDetail.textContent = "データ取得を再試行してください。";
+    if (lectureScheduleList) lectureScheduleList.innerHTML = '<p class="empty-text">保存先の利用上限や通信状態により取得できません。ログアウトせず、時間をおいて再表示してください。</p>';
+    if (newsList) newsList.textContent = "現在、データを取得できません。";
+    const homeNews = document.getElementById("homeCourseNews");
+    if (homeNews) homeNews.textContent = "現在、データを取得できません。";
 
     return;
   }

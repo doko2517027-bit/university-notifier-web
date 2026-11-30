@@ -1378,7 +1378,14 @@ exports.authenticateLegacyCareMate = onCall(CALL_OPTIONS, async request => {
   if (String(request.data?.studentNumber || "").trim() !== "2510044") {
     throw unauthorized();
   }
-  return exports.authenticateCareMate.run(request);
+  try {
+    return await exports.authenticateCareMate.run(request);
+  } catch (error) {
+    if (error?.code === 8 || error?.code === "8") {
+      throw new HttpsError("unavailable", "保存先の利用上限に達しているため、新しいログインを確認できません。パスワードの変更は不要です。ログイン済みの端末では、そのログイン状態を維持してください。");
+    }
+    throw error;
+  }
 });
 
 if (process.env.CAREMATE_RUNTIME_SERVICE_ACCOUNT) {

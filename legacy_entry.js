@@ -1,6 +1,5 @@
-import { auth, authPersistenceReady, db } from './auth_core.js?v=20261107-1';
+import { auth, authPersistenceReady } from './auth_core.js?v=20261107-1';
 import { signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js';
-import { doc, getDoc } from './owner2510044/owner_firestore.js?owner=20261201-6';
 import { callCareMate, warmCareMateBackend } from './backend_client.js?v=20261201-owner1';
 const status=document.getElementById('authStatus');
 const login=document.getElementById('loginForm');
@@ -17,12 +16,16 @@ register.onsubmit=event=>{event.preventDefault();message('現在、新規登録�
 document.getElementById('toggleAdminRegistration').onclick=()=>message('現在、新規登録は受け付けていません。');
 document.getElementById('forgotPassword').onclick=()=>message('この画面ではパスワードの再設定を受け付けていません。');
 async function enterOldCareMate(){
-  await callCareMate('checkLegacyCareMateAccess',{});
-  if(auth.currentUser?.uid!=='caremate-2510044')throw new Error(invalid);
-  const user=(await getDoc(doc(db,'users','2510044'))).data()||{};
-  for(const [key,value] of Object.entries({studentNumber:'2510044',registered:'true',loggedIn:'true',migrated:'true',department:user.department||'',major:user.major||'',grade:user.grade||''}))localStorage.setItem(key,value);
+  const user=auth.currentUser;
+  if(user?.uid!=='caremate-2510044')throw new Error(invalid);
+  const token=await user.getIdTokenResult();
+  if(token.claims.studentNumber!=='2510044')throw new Error(invalid);
+  // Opening the UI needs no profile reads. Firestore rules and each protected
+  // server operation still validate the allow-list when accessing actual data.
+  for(const [key,value] of Object.entries({studentNumber:'2510044',registered:'true',loggedIn:'true',migrated:'true'}))localStorage.setItem(key,value);
   location.replace('owner2510044/index.html');
 }
+
 login.onsubmit=async event=>{
   event.preventDefault();if(busy)return;
   const studentNumber=document.getElementById('loginStudentNumber').value.trim();
@@ -39,7 +42,7 @@ login.onsubmit=async event=>{
     await enterOldCareMate();
   }catch(error){
     const code=String(error?.code||'');
-    message(/unauthenticated|permission-denied|invalid-argument|invalid-custom-token/.test(code)?invalid:/resource-exhausted/.test(code)?'ログイン試行が多いため、しばらくしてからお試しください。':'ログインできませんでした。通信状態を確認し、もう一度お試しください。');
+    message(/unauthenticated|permission-denied|invalid-argument|invalid-custom-token/.test(code)?invalid:/resource-exhausted/.test(code)?'ログイン試行が多いため、しばらくしてからお試しください。':/unavailable/.test(code)&&/利用上限/.test(error.message)?error.message:'ログインできませんでした。通信状態を確認し、もう一度お試しください。');
   }finally{setBusy(false);}
 };
 // Only the old CareMate UID can restore a session; a CMU session is never used here.
