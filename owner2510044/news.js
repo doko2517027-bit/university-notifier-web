@@ -77,17 +77,24 @@ function setupNewsPagination(container) {
   if (cards.length <= pageSize) return;
   const pageCount = Math.ceil(cards.length / pageSize);
   const pager = document.createElement("nav");
-  pager.className = "news-pagination";
+  pager.className = "news-pagination assignment-pager";
+  pager.setAttribute("aria-label", "お知らせのページ");
   let page = 0;
   const render = () => {
     cards.forEach((card, index) => {
       card.hidden = Math.floor(index / pageSize) !== page;
     });
-    pager.innerHTML = Array.from({ length: pageCount }, (_, index) => `<button type="button" class="${index === page ? "is-active" : ""}" data-news-page="${index + 1}">${index + 1}</button>`).join("");
+    const first = Math.floor(page / 3) * 3;
+    pager.innerHTML = `<button type="button" data-news-page="${page}" ${page === 0 ? "disabled" : ""} aria-label="前のページ">‹</button>`
+      + Array.from({length: Math.min(3, pageCount - first)}, (_, offset) => {
+        const index = first + offset;
+        return `<button type="button" ${index === page ? 'aria-current="page"' : ''} data-news-page="${index + 1}">${index + 1}</button>`;
+      }).join("")
+      + `<button type="button" data-news-page="${page + 2}" ${page === pageCount - 1 ? "disabled" : ""} aria-label="次のページ">›</button>`;
   };
   pager.addEventListener("click", (event) => {
     const button = event.target.closest("[data-news-page]");
-    if (!button) return;
+    if (!button || button.disabled) return;
     page = Number(button.dataset.newsPage || 1) - 1;
     render();
   });
@@ -351,15 +358,16 @@ async function loadNews() {
                   notice.important === true ? " is-important" : ""
                 }"
                 data-news-type="university"
-                data-news-id="${notice.id}">
+                data-news-id="${escapeNewsText(notice.id)}">
 
                 ${isUnread ? `<span class="news-new-label">NEW</span>` : ""}
 
                 <div class="news-date">
-                    ${formatDateTime(posted)}
+                    日時：${escapeNewsText(formatDateTime(posted))}
                 </div>
 
-                <div class="news-summary">タップして本文を表示</div>
+                <h2 class="news-summary">${escapeNewsText(notice.title || notice.subject || "大学からのお知らせ")}</h2>
+                <div class="news-link">本文を確認する <span aria-hidden="true">›</span></div>
 
                 <br>
 
@@ -615,23 +623,23 @@ async function loadCourseNews() {
             <div
                 class="card news-card news-readable-card"
                 data-news-type="course"
-                data-news-id="${notice.id}"
-                data-news-url="${notice.url || ""}">
+                data-news-id="${escapeNewsText(notice.id)}"
+                data-news-url="${escapeNewsText(notice.url || "")}">
 
                 ${isUnread ? `<span class="news-new-label">NEW</span>` : ""}
 
                 <div class="news-date">
-                    ${formatCourseNewsDate(notice.posted)}
+                    最終更新：${escapeNewsText(formatCourseNewsDate(notice.posted))}
                 </div>
 
                 <div class="news-title">
-                    📘 ${notice.course || ""}
+                    ${escapeNewsText(notice.course || "コースニュース")}
                 </div>
 
-                <div class="news-summary">${escapeNewsText(notice.title || "タップして全文を表示")}</div>
+                <h2 class="news-summary">${escapeNewsText(notice.title || "タップして全文を表示")}</h2>
 
                 <div class="news-link">
-                    🗞️ コースニュースを開く
+                    コースニュースを開く <span aria-hidden="true">›</span>
                 </div>
 
                 ${

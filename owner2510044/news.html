@@ -10,6 +10,8 @@
     <title>お知らせ</title>
 
     <link rel="stylesheet" href="style.css?v=20261015-1" />
+    <link rel="stylesheet" href="assignments.css?v=20261201-6" />
+    <link rel="stylesheet" href="news.css?v=20261201-12" />
     <script defer src="loading_indicator.js?v=20260929-7"></script>
 
     <script>
@@ -19,7 +21,7 @@
     </script>
   </head>
 
-  <body class="page-loading">
+  <body class="page-loading news-page">
     <div class="top-buttons">
       <div class="top-user-info">
         <span id="userName"> Unknownさん </span>
@@ -48,6 +50,8 @@
       <p>お知らせ一覧</p>
     </header>
 
+    <main class="assignments-main news-main">
+    <section class="card setting-card news-toolbar" aria-label="お知らせの切り替え">
     <div class="news-tabs">
       <button id="universityTab" class="active news-tab-with-badge">
         <span>📢大学</span>
@@ -70,6 +74,7 @@
       </button>
     </div>
 
+    </section>
     <div id="universityNews">
       <div id="newsList" class="news-list">読み込み中...</div>
     </div>
@@ -78,6 +83,7 @@
 
 
 
+    </main>
     <nav class="bottom-nav">
       <a href="index.html">
         🏠<br />
@@ -114,6 +120,6 @@
       </a>
     </nav>
 
-    <script type="module" src="owner_gate.js?v=10" data-owner-entry="news.js?v=20261006-1"></script>
+    <script type="module" src="owner_gate.js?v=10" data-owner-entry="news.js?v=20261201-12"></script>
   </body>
 </html>

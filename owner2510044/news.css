@@ -1,0 +1,32 @@
+/* Match the owner assignment cards without changing other screens. */
+body.news-page:has(#universityNews) .news-main{max-width:900px;min-width:0;margin:0 auto 100px}
+body.news-page:has(#universityNews) .header{margin-bottom:22px}
+body.news-page:has(#universityNews) .news-toolbar{padding:20px;display:grid;gap:16px}
+body.news-page:has(#universityNews) .news-tabs{position:static;display:flex;width:100%;max-width:none;margin:0;padding:0;gap:10px;background:none;box-shadow:none;border:0}
+body.news-page:has(#universityNews) .news-tabs button{flex:1;min-width:0;min-height:46px;margin:0;padding:11px 14px;border:1px solid var(--border);border-radius:12px;font-size:14px;background:var(--card);color:var(--text);box-shadow:none}
+body.news-page:has(#universityNews) .news-tabs button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+body.news-page:has(#universityNews) .news-actions{display:flex;justify-content:flex-end;margin:0}
+body.news-page:has(#universityNews) .news-read-all-button{width:auto;margin:0;min-height:42px;padding:9px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:13px;box-shadow:none}
+body.news-page:has(#universityNews) #newsList,body.news-page:has(#universityNews) #courseNews{width:100%;max-width:none;box-sizing:border-box;margin:0;min-width:0}
+body.news-page:has(#universityNews) .news-card{position:relative;box-sizing:border-box;padding:22px;margin:0 0 14px;border:1px solid var(--border);border-radius:var(--radius,18px);background:var(--card);box-shadow:var(--shadow);overflow:hidden;min-width:0;text-align:left}
+body.news-page:has(#universityNews) .news-card:has(.news-new-label){background:var(--card);border-left:4px solid var(--primary)}
+body.news-page:has(#universityNews) .news-card.is-important{border-left:4px solid #c54848}
+body.news-page:has(#universityNews) .news-date{font-size:12px;color:var(--subtext);line-height:1.7;margin:0 60px 12px 0;overflow-wrap:anywhere}
+body.news-page:has(#universityNews) .news-title{font-size:13px;font-weight:700;line-height:1.6;color:var(--subtext);margin:0 0 8px;overflow-wrap:anywhere}
+body.news-page:has(#universityNews) .news-card .news-summary{font-size:clamp(17px,2.5vw,21px);font-weight:700;line-height:1.65;color:var(--text);margin:0 0 18px;overflow-wrap:anywhere;white-space:normal;display:block;-webkit-line-clamp:unset;max-height:none}
+body.news-page:has(#universityNews) .news-new-label{position:absolute;top:20px;right:18px;padding:4px 9px;border-radius:20px;font-size:11px;line-height:1.5;background:var(--accent);color:var(--primary)}
+body.news-page:has(#universityNews) .news-link{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:11px 15px;box-sizing:border-box;border-radius:12px;background:var(--primary);color:#fff;font-size:14px;font-weight:600;gap:12px}
+body.news-page:has(#universityNews) .news-link span{font-size:22px}
+body.news-page:has(#universityNews) .news-read-hint{margin-top:12px;color:var(--subtext);font-size:12px}
+body.news-page:has(#universityNews) .news-card br{display:none}
+body.news-page:has(#universityNews) .news-card a{display:inline-flex;margin:12px 0 0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;min-height:44px;align-items:center}
+body.news-page:has(#universityNews) .news-readable-card[hidden]{display:none!important}
+body.news-page:has(#universityNews) .news-pagination{flex-wrap:wrap}
+html.dark body.news-page:has(#universityNews) .news-card,html.dark body.news-page:has(#universityNews) .news-card:has(.news-new-label),html.dark body.news-page:has(#universityNews) .news-tabs{background:var(--card)}
+html.dark body.news-page:has(#universityNews) .news-tabs button.active,html.dark body.news-page:has(#universityNews) .news-link{background:#ededf2;color:#18181b;border-color:#ededf2}
+body.news-page:has(#universityNews) .news-detail-dialog{box-sizing:border-box;max-width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto;overflow-wrap:anywhere}
+body.news-page:has(#universityNews) .news-detail-body img{max-width:100%;height:auto}
+@media(max-width:560px){body.news-page:has(#universityNews) .news-toolbar{padding:16px}body.news-page:has(#universityNews) .news-card{padding:17px}body.news-page:has(#universityNews) .news-new-label{top:16px;right:14px}body.news-page:has(#universityNews) .news-tabs button{font-size:14px}body.news-page:has(#universityNews) .news-actions{justify-content:stretch}body.news-page:has(#universityNews) .news-read-all-button{width:100%}}
+
+body.news-page:has(#universityNews) .news-readable-card::before{display:none}
+html.dark body.news-page:has(#universityNews) .news-read-all-button,html.dark body.news-page:has(#universityNews) .news-tabs button:not(.active){background:#222225;color:#f2f2f4;border-color:#48484f}
