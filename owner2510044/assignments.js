@@ -1,111 +1,20 @@
-import {
-  db,
-  studentNumber,
-  setupTheme,
-  loadProfileImage,
-  loadUserName,
-  loadMyRanking,
-  initializePage,
-  showAssignmentSkeleton,
-  setupAdminTab,
-  setupOfflineAlert,
-  updateAssignmentNavBadge,
-  updateNewsNavBadge,
-} from "./common.js?owner=20261201-4";
-
-import {
-  doc,
-  getDoc,
-} from "./owner_firestore.js?owner=20261201-2";
-
-const userName = document.getElementById("userName");
-const assignmentList = document.getElementById("assignmentList");
-if (assignmentList) {
-  showAssignmentSkeleton(assignmentList);
+import { db, studentNumber, setupTheme, loadProfileImage, loadUserName, initializePage, setupAdminTab, updateAssignmentNavBadge, updateNewsNavBadge } from "./common.js?owner=20261201-6";
+import { doc, getDocFromServer } from "./owner_firestore.js?owner=20261201-6";
+const list=document.getElementById("assignmentList");
+const search=document.getElementById("assignmentSearch");
+const summary=document.getElementById("assignmentSummary");
+const updated=document.getElementById("assignmentUpdated");
+const refresh=document.getElementById("assignmentRefresh");
+let items=[],page=0;
+const escape=value=>String(value??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dateValue(value){if(value?.toDate)return value.toDate();if(!value)return null;const normalized=String(value).replace(/年|月/g,'/').replace(/日/g,'').replace(/（[^）]*）|\([^)]*\)/g,'').trim();const date=new Date(normalized.includes('T')||/Z$|[+-]\d\d:\d\d$/.test(normalized)?normalized:normalized.replace(/\//g,'-').replace(' ','T')+'+09:00');return Number.isNaN(date.getTime())?null:date;}
+function link(value){try{const url=new URL(value||'', 'https://sums.manaba.jp/ct/');return value&&url.protocol==='https:'&&url.hostname==='sums.manaba.jp'?url.href:'';}catch{return '';}}
+function status(item){if(item.submitted===true||item.submissionConfirmed===true)return {label:'提出済み',kind:'submitted'};const start=dateValue(item.start||item.startAt);if(start&&start>Date.now())return {label:'公開前',kind:'upcoming'};const due=dateValue(item.deadline||item.due||item.limit);return due&&due<Date.now()?{label:'締切を過ぎています',kind:'overdue'}:{label:'受付中',kind:'open'};}
+function render(){const keyword=search.value.trim().toLocaleLowerCase();const visible=items.filter(item=>[item.course,item.courseName,item.subject,item.title,item.name].some(value=>String(value||'').toLocaleLowerCase().includes(keyword)));page=Math.max(0,Math.min(page,Math.ceil(visible.length/5)-1));summary.textContent=keyword?`${visible.length}件 / 全${items.length}件`:`${items.length}件の課題`;if(!visible.length){list.innerHTML='<div class="card setting-card assignment-empty">'+(keyword?'検索に一致する課題はありません。':'現在表示できる課題はありません。')+'</div>';document.getElementById('assignmentPager').replaceChildren();return;}
+ list.innerHTML=visible.slice(page*5,page*5+5).map(item=>{const state=status(item);const url=link(item.url||item.link);const due=item.deadline||item.due||item.limit||'未設定';const start=item.start||item.startAt;return `<article class="card setting-card assignment-item"><div class="assignment-item-top"><span class="assignment-course">${escape(item.course||item.courseName||item.subject||'科目名なし')}</span><span class="assignment-status is-${state.kind}">${state.label}</span></div><h2>${escape(item.title||item.name||'課題名なし')}</h2><dl class="assignment-dates">${start?`<div><dt>公開</dt><dd>${escape(start)}</dd></div>`:''}<div><dt>締切</dt><dd>${escape(due)}</dd></div></dl>${url?`<a class="btn btn-primary assignment-open" href="${escape(url)}" target="_blank" rel="noopener noreferrer">manabaで課題を開く <span aria-hidden="true">↗</span></a>`:'<p class="assignment-link-unavailable">課題リンクは次の更新で確認してください。</p>'}</article>`;}).join('');
+ const total=Math.ceil(visible.length/5);const first=Math.min(Math.max(0,page-1),Math.max(0,total-3));document.getElementById('assignmentPager').innerHTML=total>1?`<button type="button" data-page="${page-1}" ${page===0?'disabled':''} aria-label="前のページ">‹</button>${Array.from({length:Math.min(3,total)},(_,i)=>first+i).map(i=>`<button type="button" data-page="${i}" ${i===page?'aria-current="page"':''}>${i+1}</button>`).join('')}<button type="button" data-page="${page+1}" ${page===total-1?'disabled':''} aria-label="次のページ">›</button>`:'';
 }
-const themeButton = document.getElementById("themeButton");
-const loggedIn = localStorage.getItem("loggedIn");
-const topProfileImage = document.getElementById("topProfileImage");
-
-if (loggedIn !== "true") {
-  location.href = "login.html";
-}
-
-await initializePage([
-  setupAdminTab(),
-  loadUserName(userName),
-  loadProfileImage(topProfileImage),
-  loadMyRanking(),
-  loadAssignments(),
-  updateAssignmentNavBadge(),
-  updateNewsNavBadge(),
-]);
-
-setupTheme(themeButton);
-
-async function loadAssignments() {
-  if (!studentNumber) {
-    assignmentList.innerHTML = "ログインしてください。";
-    return;
-  }
-
-  const snap = await getDoc(doc(db, "assignments", studentNumber));
-
-  if (!snap.exists()) {
-    assignmentList.innerHTML = "未提出課題はありません。";
-    return;
-  }
-
-  const data = snap.data();
-
-  const assignments = data.assignments || [];
-
-  if (assignments.length === 0) {
-    assignmentList.innerHTML = "未提出課題はありません。";
-    return;
-  }
-
-  let html = "";
-
-  assignments.forEach((item) => {
-    const course =
-      item.course || item.courseName || item.subject || "科目名なし";
-
-    const title = item.title || item.name || "課題名なし";
-
-    const deadline = item.deadline || item.due || item.limit || "締切不明";
-
-    const rawCourseUrl = item.courseUrl || "";
-
-    const url = item.url ? "https://sums.manaba.jp/ct/" + item.url : "";
-
-    html += `
-            <div class="switch-card">
-                <h3>📚 ${course}</h3>
-
-                <p>
-                    <b>課題</b><br>
-                    ${title}
-                </p>
-
-                <p>
-                    <b>締切</b><br>
-                    ${deadline}
-                </p>
-
-                ${
-                  url
-                    ? `<div class="switch-card assignment-card"
-                            onclick="location.href='${url}'">`
-                    : `<p>リンクなし</p>`
-                }
-            </div>
-        `;
-  });
-
-  assignmentList.innerHTML = html;
-}
-
-document.getElementById("profileButton").onclick = () => {
-  location.href = "profile.html";
-};
+async function load(){refresh.disabled=true;list.setAttribute('aria-busy','true');try{const snapshot=await getDocFromServer(doc(db,'assignments',studentNumber));const data=snapshot.data()||{};items=Array.isArray(data.assignments)?data.assignments:[];items.sort((a,b)=>(dateValue(a.deadline||a.due)?.getTime()??Infinity)-(dateValue(b.deadline||b.due)?.getTime()??Infinity));const time=data.updatedAt?.toDate?.();updated.textContent=time?`取得日時：${new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'short'}).format(time)}`:'定期実行で取得した課題を表示します。';render();}catch{list.innerHTML='<div class="card setting-card assignment-empty">課題を読み込めませんでした。「再読み込み」からもう一度お試しください。</div>';}finally{refresh.disabled=false;list.setAttribute('aria-busy','false');}}
+search.addEventListener('input',()=>{page=0;render();});refresh.onclick=load;document.getElementById('assignmentPager').onclick=event=>{const button=event.target.closest('[data-page]');if(!button||button.disabled)return;page=Number(button.dataset.page);render();list.scrollIntoView({behavior:'smooth',block:'start'});};
+setupTheme(document.getElementById('themeButton'));
+await initializePage([setupAdminTab(),loadUserName(document.getElementById('userName')),loadProfileImage(document.getElementById('topProfileImage')),load(),updateAssignmentNavBadge(),updateNewsNavBadge()]);

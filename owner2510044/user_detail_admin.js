@@ -8,14 +8,13 @@ import {
   initializePage,
   loadProfileImage,
   loadUserName,
-  loadMyRanking,
   setupAdminTab,
   isAdmin,
   showToast,
   encryptData,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import {
   doc,
@@ -29,23 +28,23 @@ import {
   writeBatch,
   serverTimestamp,
   onSnapshot,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
-import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-6";
 
-import { isPrimaryDeviceAuditViewer } from "./device_audit_access.mjs?owner=20261201-2";
-import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-2";
+import { isPrimaryDeviceAuditViewer } from "./device_audit_access.mjs?owner=20261201-6";
+import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-6";
 
 import {
   getPrimaryPresenceDevice,
   normalizePresenceDevices,
-} from "./presence_devices.mjs?owner=20261201-2";
+} from "./presence_devices.mjs?owner=20261201-6";
 
 import {
   ref,
   onValue,
   remove,
-} from "./owner_database.js?owner=20261201-2";
+} from "./owner_database.js?owner=20261201-6";
 
 /* ========================================
    対象学生
@@ -99,17 +98,9 @@ const admissionYearValue = document.getElementById("admissionYearValue");
 
 const studentPageIdValue = document.getElementById("studentPageIdValue");
 
-const rankingNicknameInput = document.getElementById("rankingNicknameInput");
 
-const rankingDisplayMode = document.getElementById("rankingDisplayMode");
 
-const rankingNicknamePromptStatus = document.getElementById(
-  "rankingNicknamePromptStatus",
-);
 
-const rankingCurrentDisplayValue = document.getElementById(
-  "rankingCurrentDisplayValue",
-);
 
 const lastLoginAtValue = document.getElementById("lastLoginAtValue");
 
@@ -159,7 +150,6 @@ const notifyReminder = document.getElementById("notifyReminder");
 
 const notifyCourseNews = document.getElementById("notifyCourseNews");
 
-const notifySystemNews = document.getElementById("notifySystemNews");
 
 const saveUserButton = document.getElementById("saveUserButton");
 
@@ -210,7 +200,6 @@ const studentFeatureRealtimeStatus = document.getElementById("studentFeatureReal
 const studentEnrollmentPanel = document.getElementById("studentEnrollmentPanel");
 const studentAttendancePanel = document.getElementById("studentAttendancePanel");
 const studentExamPanel = document.getElementById("studentExamPanel");
-const studentReferralPanel = document.getElementById("studentReferralPanel");
 
 /* ========================================
    状態
@@ -244,7 +233,6 @@ const USER_SUBCOLLECTIONS = [
   "enrolledSubjects",
   "attendanceRecords",
   "examProgress",
-  "subjectPoints",
   "readNews",
   "notifications",
 ];
@@ -263,8 +251,6 @@ const DIRECT_USER_DOCUMENT_COLLECTIONS = [
   "attendancePreferences",
   "attendanceRecords",
   "examProgress",
-  "subjectPoints",
-  "totalRanking",
 ];
 
 /* ========================================
@@ -286,7 +272,6 @@ if (!admin) {
 await initializePage([
   setupAdminTab(),
   loadUserName(userName),
-  loadMyRanking(),
   loadProfileImage(topProfileImage),
   loadTargetUser(),
   loadStudentFeatures(),
@@ -369,32 +354,7 @@ function renderUserInformation() {
 
   setText(studentPageIdValue, targetUserData.studentPageId || "未設定");
 
-  const rankingNickname = String(targetUserData.rankingNickname || "").trim();
 
-  if (rankingNicknameInput) {
-    rankingNicknameInput.value = rankingNickname;
-  }
-
-  const rankingMode =
-    targetUserData.rankingDisplayMode === "nickname" && rankingNickname
-      ? "nickname"
-      : "student_number";
-
-  if (rankingDisplayMode) {
-    rankingDisplayMode.value = rankingMode;
-  }
-
-  if (rankingNicknamePromptStatus) {
-    rankingNicknamePromptStatus.value =
-      targetUserData.rankingNicknamePromptCompleted === true
-        ? "completed"
-        : "pending";
-  }
-
-  setText(
-    rankingCurrentDisplayValue,
-    rankingMode === "nickname" ? rankingNickname : targetStudentNumber,
-  );
 
   setText(lastLoginAtValue, formatFirestoreDate(targetUserData.lastLoginAt));
 
@@ -445,9 +405,6 @@ function renderUserInformation() {
     notifyCourseNews.checked = settings.courseNews ?? true;
   }
 
-  if (notifySystemNews) {
-    notifySystemNews.checked = settings.systemNews ?? true;
-  }
 
 }
 
@@ -520,10 +477,6 @@ function renderStudentFeatures() {
   const solved = Array.isArray(studentFeatureData?.solvedQuestions)
     ? studentFeatureData.solvedQuestions.filter((item) => item && typeof item === "object")
     : [];
-  const referral = studentFeatureData?.referral || { invitedCount: 0, milestones: [] };
-  const referralMilestones = Array.isArray(referral.milestones) ? referral.milestones : [];
-  const referralHistories = Array.isArray(referral.histories) ? referral.histories : [];
-  const referralAdjustments = Array.isArray(referral.adjustments) ? referral.adjustments : [];
   const activeEnrollments = enrollments.filter((item) => item.status === "enrolled");
   const activeEnrollmentIds = new Set(activeEnrollments.map((item) => String(item.id || "")));
   const enrollmentCandidates = availableEnrollmentSubjects.filter(
@@ -533,7 +486,7 @@ function renderStudentFeatures() {
     <div><small>履修</small><b>${activeEnrollments.length}科目</b></div>
     <div><small>出席記録</small><b>${attendance.length}件</b></div>
     <div><small>テスト進捗</small><b>${progress.length}件</b></div>
-    <div><small>紹介</small><b>${Number(referral.invitedCount || 0)} / 10人</b></div>`;
+`;
 
   try {
     const context = studentFeatureData?.enrollmentContext || {};
@@ -591,23 +544,14 @@ function renderStudentFeatures() {
         <div><b>${escapeAuditHtml(item.subjectName)}</b><small>${escapeAuditHtml(testTypeLabel(item.type))}・単元 ${escapeAuditHtml(item.unitId || "未設定")}・現在 ${item.totalQuestions ? `${Math.min(item.totalQuestions, item.currentIndex + 1)} / ${item.totalQuestions}問` : "問題数不明"}${item.currentQuestionId ? `・問題ID ${escapeAuditHtml(item.currentQuestionId)}` : ""}</small>${item.currentQuestionText ? `<p class="student-feature-question">${escapeAuditHtml(item.currentQuestionText)}</p>` : ""}</div>
         <div class="student-feature-edit student-feature-exam-edit"><label>問題番号<input type="number" min="1" max="${Math.max(1, item.totalQuestions)}" value="${Math.min(Math.max(1, item.currentIndex + 1), Math.max(1, item.totalQuestions))}" /></label><label class="student-feature-check"><input type="checkbox" ${item.completed ? "checked" : ""} /> 完了</label><button type="button" class="btn" data-save-feature>保存</button></div>
       </article>`).join("")}</div>` : '<div class="student-feature-empty">進行中のテストはありません。</div>'}
-      <details class="student-feature-solved"><summary>解答・獲得ポイント履歴 ${solved.length}件</summary>${solved.length ? solved.map((item) => `<div><b>${escapeAuditHtml(item.day || "日付不明")}・${escapeAuditHtml(item.questionId || "問題IDなし")}</b><span>${escapeAuditHtml(testTypeLabel(item.type))} / ${Number(item.points || 0)}pt</span></div>`).join("") : '<p>履歴はありません。</p>'}</details>`
+      <details class="student-feature-solved"><summary>解答履歴 ${solved.length}件</summary>${solved.length ? solved.map((item) => `<div><b>${escapeAuditHtml(item.day || "日付不明")}・${escapeAuditHtml(item.questionId || "問題IDなし")}</b><span>${escapeAuditHtml(testTypeLabel(item.type))}</span></div>`).join("") : '<p>履歴はありません。</p>'}</details>`
       : '<div class="student-feature-empty">テスト対策の利用履歴はありません。</div>';
   } catch (error) {
     console.error("テスト明細の描画エラー:", error);
     studentExamPanel.innerHTML = '<div class="student-feature-empty">テスト対策の明細を表示できませんでした。自動更新で再取得します。</div>';
   }
 
-  try {
-    studentReferralPanel.innerHTML = `
-    <div class="student-referral-overview"><strong>${Number(referral.invitedCount || 0)} / 10人</strong><div class="referral-admin-progress-track"><i style="width:${Math.min(100, Number(referral.invitedCount || 0) * 10)}%"></i></div></div>
-    <div class="referral-admin-milestones">${referralMilestones.map((item) => `<span class="${item.unlocked ? "is-unlocked" : ""}">${item.count}人 ${item.unlocked ? "✓" : ""}</span>`).join("")}</div>
-    <p class="student-feature-help">手動補正: ${Number(referral.manualAdjustment || 0)}人。成立履歴 ${referralHistories.length}件、補正履歴 ${referralAdjustments.length}件。</p>
-      ${referralHistories.length ? `<details><summary>紹介成立履歴</summary>${referralHistories.map((item) => `<div>${escapeAuditHtml(item.inviterStudentNumber || "不明")} → ${escapeAuditHtml(item.codePreview || "コード")}${item.establishedAt ? `・${escapeAuditHtml(formatAuditDate(item.establishedAt))}` : ""}</div>`).join("")}</details>` : ""}`;
-  } catch (error) {
-    console.error("紹介明細の描画エラー:", error);
-    studentReferralPanel.innerHTML = '<div class="student-feature-empty">紹介進捗の明細を表示できませんでした。自動更新で再取得します。</div>';
-  }
+
 }
 
 function setStudentFeatureRealtimeStatus(message, isError = false) {
@@ -1478,28 +1422,6 @@ async function saveUserChanges() {
     return;
   }
 
-  const rankingNickname = rankingNicknameInput?.value.trim() || "";
-
-  const nextRankingDisplayMode =
-    rankingDisplayMode?.value === "nickname" ? "nickname" : "student_number";
-
-  const rankingPromptCompleted =
-    rankingNicknamePromptStatus?.value === "completed";
-
-  if (nextRankingDisplayMode === "nickname" && !rankingNickname) {
-    alert("ニックネーム表示を選択する場合は、ニックネームを入力してください。");
-
-    rankingNicknameInput?.focus();
-
-    return;
-  }
-
-  if (rankingNickname.length > 20) {
-    alert("ニックネームは20文字以内で入力してください。");
-
-    return;
-  }
-
   const newActiveMailPassword = activeMailPassword?.value.trim() || "";
 
   const activeMailConfirm = activeMailPasswordConfirm?.value.trim() || "";
@@ -1554,15 +1476,10 @@ async function saveUserChanges() {
 
   try {
     const updates = {
-      rankingNickname: rankingNickname,
 
-      rankingDisplayMode: nextRankingDisplayMode,
 
-      rankingNicknamePromptCompleted: rankingPromptCompleted,
 
-      rankingNicknameUpdatedAt: serverTimestamp(),
 
-      rankingNicknameUpdatedBy: adminStudentNumber || "",
 
       "notificationSettings.schedule": notifySchedule?.checked ?? true,
 
@@ -1572,7 +1489,6 @@ async function saveUserChanges() {
 
       "notificationSettings.courseNews": notifyCourseNews?.checked ?? true,
 
-      "notificationSettings.systemNews": notifySystemNews?.checked ?? true,
 
       adminUpdatedAt: serverTimestamp(),
 
@@ -1596,22 +1512,7 @@ async function saveUserChanges() {
     }
 
     if (newmanabaPassword) {
-      updates.manabaPasswordEncrypted = await encryptData(newmanabaPassword);
-
-      updates.manabaSetupSkipped = false;
-
-      updates.manabaResetRequired = false;
-
-      /*
-            パスワード変更後は再認証が必要なので
-            未認証へ戻す
-            */
-
-      updates.manabaVerified = null;
-
-      updates.manabaVerifiedAt = null;
-
-      updates.manabaVerificationError = null;
+      await httpsCallable(functions, "setMyManabaPassword")({password: newmanabaPassword});
     }
 
     if (newCareMatePassword) {
@@ -1914,7 +1815,6 @@ function formatPageName(page) {
     "admin.html": "管理画面",
     "users_admin.html": "ユーザー管理",
     "user_detail_admin.html": "学生詳細",
-    "system_news_admin.html": "CareMateお知らせ管理",
   };
 
   return pageNames[fileName] || fileName || "不明な画面";

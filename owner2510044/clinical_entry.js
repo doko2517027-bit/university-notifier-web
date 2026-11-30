@@ -4,7 +4,7 @@ import {
   loadProfileImage,
   loadUserName,
   setupAdminTab,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 const $ = (id) => document.getElementById(id);
 setupTheme($("themeButton"));
 await initializePage([

@@ -1383,6 +1383,7 @@ exports.authenticateLegacyCareMate = onCall(CALL_OPTIONS, async request => {
 
 if (process.env.CAREMATE_RUNTIME_SERVICE_ACCOUNT) {
   const legacy = require("./owner2510044/index.js");
+  const ownerManual = require("./owner2510044/owner_manual.cjs").createOwnerManual({db, FieldValue, HttpsError, manabaRef});
   for (const [name, handler] of Object.entries(legacy)) {
     if (!handler.__endpoint?.callableTrigger || typeof handler.run !== "function"
       || name === "authenticateCareMate") continue;
@@ -1390,19 +1391,8 @@ if (process.env.CAREMATE_RUNTIME_SERVICE_ACCOUNT) {
     exports[method] = { run: async request => {
       await requireLegacyOwner(request);
       if (name === "changeCareMatePassword") return exports.changeCareMatePassword.run(request);
-      if (name === "runExternalAuthCheck" && request.data?.service === "manaba") {
-        if (request.data?.studentNumber !== "2510044" || !/^[a-zA-Z0-9_-]{20,100}$/.test(request.data?.requestId || "")) {
-          throw new HttpsError("invalid-argument", "確認対象が正しくありません。");
-        }
-        const user = (await db.doc("users/2510044").get()).data() || {};
-        const verified = user.manabaVerified === true;
-        const configured = user.manabaCredentialConfigured === true;
-        const message = verified ? "直近の課題取得でmanaba認証を確認しています。" : "次回の30分ごとの更新で認証を確認します。";
-        await db.doc("legacyCareMate/2510044/externalAuthChecks/" + request.data.requestId).set({
-          status: verified ? "success" : "not-configured", progress: 100, message,
-          verified, configured, updatedAt: FieldValue.serverTimestamp(),
-        });
-        return { verified, configured, message };
+      if (name === "runExternalAuthCheck" || name === "requestStudentUpdateCheck") {
+        return name === "runExternalAuthCheck" ? ownerManual.verify(request) : ownerManual.refresh(request);
       }
 
       return handler.run(request);

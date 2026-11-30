@@ -9,7 +9,7 @@ import {
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import {
   collection,
@@ -22,9 +22,9 @@ import {
   query,
   orderBy,
   limit,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
-import { courseRegistrationAccess } from "./course_registration_access.mjs?owner=20261201-2";
+import { courseRegistrationAccess } from "./course_registration_access.mjs?owner=20261201-6";
 
 /* ========================================
    HTML要素

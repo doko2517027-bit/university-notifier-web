@@ -3,7 +3,12 @@ import { callCareMate } from "../backend_client.js?v=20261201-owner1";
 const entry = document.querySelector("script[data-owner-entry]")?.dataset.ownerEntry;
 try {
   const entryUrl = new URL(entry, location.href);
-  entryUrl.searchParams.set("ownerRelease", "20261201-4");
+  entryUrl.searchParams.set("ownerRelease", "20261201-6");
+  // Remove retired navigation left in stale DOM and this account's invitation display cache.
+  document.querySelectorAll('a[href="matetalk.html"], #mateTalkNavBadge').forEach(node => node.remove());
+  if (localStorage.getItem("theme") !== "dark") localStorage.setItem("theme", "light");
+  localStorage.removeItem("careMateReferralPersonalization:2510044");
+  if ("serviceWorker" in navigator) void navigator.serviceWorker.register(new URL("./sw.js", import.meta.url).href).then(reg => reg.update()).catch(() => {});
   await authPersistenceReady;
   await auth.authStateReady();
   if (entry?.split("?")[0] !== "login.js") {

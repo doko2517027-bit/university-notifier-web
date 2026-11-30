@@ -6,7 +6,7 @@ import {
   setupAdminTab,
   showPage,
   showToast,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 import {
   collection,
   doc,
@@ -16,7 +16,7 @@ import {
   query,
   serverTimestamp,
   updateDoc,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 const openList = document.getElementById("openReportList"),
   resolvedList = document.getElementById("resolvedReportList"),
   openSection = document.getElementById("openReportsSection"),
@@ -129,7 +129,7 @@ onSnapshot(
     reports = snapshot.docs
       .map((item) => ({ id: item.id, data: item.data() }))
       .filter(
-        (item) => item.data.type !== "post" && item.data.type !== "comment",
+        (item) => item.data.type === "questionAnswer",
       );
     render().catch(console.error);
   },

@@ -38,11 +38,9 @@ async function deleteCareMateDataExceptExternalMedia({ db, auth, realtimeDb }, t
     "publicUsers", "admins", "developers", "assignments",
     "courseLinks", "courseNews", "userPresence", "attendance",
     "attendancePreferences", "attendanceRecords", "examProgress",
-    "subjectPoints", "totalRanking", "userDeviceSessions",
+    "userDeviceSessions",
     "userDeviceAccess", "calendarAssignments",
     "calendarReminderPreferences", "digitalNotes", "clinicalTraining",
-    "referralAccounts", "referralPrivateRewards",
-    "referralHistory", "referralIdentityRegistry",
   ];
   await Promise.all(directCollections.map((name) =>
     removeDocument(db.collection(name).doc(target))));
@@ -51,19 +49,9 @@ async function deleteCareMateDataExceptExternalMedia({ db, auth, realtimeDb }, t
     removeMatches("calendarEvents", "ownerId"),
     removeMatches("reports", "reporterStudentNumber"),
     removeMatches("calendarReminderDispatches", "userId"),
-    removeMatches("referralCodes", "inviterStudentNumber"),
-    removeMatches("referralManualAdjustments", "studentNumber"),
-    removeMatches("referralRewardDeletions", "studentNumber"),
-    removeMatches("referralRegistrationProofs", "studentNumber"),
-    removeMatches("referralRegistrationProofs", "inviterStudentNumber"),
     removeMatches("externalAuthChecks", "studentNumber"),
   ]);
   // Contact conversations also contain nested messages and possible attachments.
-  const rankingDays = await db.collection("dailyRanking").listDocuments();
-  for (let index = 0; index < rankingDays.length; index += 25) {
-    await Promise.all(rankingDays.slice(index, index + 25)
-      .map((dayRef) => removeDocument(dayRef.collection("users").doc(target))));
-  }
   await realtimeDb.ref(`status/${target}`).remove();
   try {
     await auth.deleteUser(`caremate-${target}`);

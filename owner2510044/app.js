@@ -6,9 +6,6 @@ import {
   setupTheme,
   loadProfileImage,
   loadUserName,
-  loadMyRanking,
-  getRankMark,
-  getAnonymousRankingName,
   initializePage,
   showPage,
   showNewsSkeleton,
@@ -18,15 +15,15 @@ import {
   updateNewsNavBadge,
   setupAttendanceWebPush,
   studentAcademicContext,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
-import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-6";
 
 import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   isCommonScheduleEvent,
-} from "./personal_timetable_data.js?owner=20261201-2";
+} from "./personal_timetable_data.js?owner=20261201-6";
 
 import {
   setupClassSelection,
@@ -34,11 +31,11 @@ import {
   setClassSelectionSchedule,
   applyClassSelections,
   effectiveClassSelections,
-} from "./class_selection.js?owner=20261201-2";
-import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-2";
-import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-2";
-import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261201-2";
-import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261201-2";
+} from "./class_selection.js?owner=20261201-6";
+import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-6";
+import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-6";
+import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261201-6";
+import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261201-6";
 
 import {
   doc,
@@ -56,20 +53,19 @@ import {
   limit,
   writeBatch,
   arrayUnion,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
 import {
   getIdTokenResult,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
-import { VERSION } from "./version.js?owner=20261201-2";
-import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-2";
+import { VERSION } from "./version.js?owner=20261201-6";
+import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-6";
 
 document.getElementById("version").textContent = `Version ${VERSION}`;
 
 const homeCourseNews = document.getElementById("homeCourseNews");
-const homeSystemNews = document.getElementById("homeSystemNews");
 const weatherLocation = document.getElementById("weatherLocation");
 const weatherMain = document.getElementById("weatherMain");
 const weatherDetail = document.getElementById("weatherDetail");
@@ -78,15 +74,12 @@ const weatherUpdated = document.getElementById("weatherUpdated");
 const weatherDate = document.getElementById("weatherDate");
 const homeSearchForm = document.getElementById("homeSearchForm");
 const homeSearchInput = document.getElementById("homeSearchInput");
-const homeReferralCard = document.getElementById("homeReferralCard");
-const homeReferralCount = document.getElementById("homeReferralCount");
 const examStatusCard = document.getElementById("examStatusCard");
 const examStatusLabel = document.getElementById("examStatusLabel");
 const examStatusText = document.getElementById("examStatusText");
 const examStatusTitle = document.getElementById("examStatusTitle");
 const examCard = document.getElementById("examCard");
 const examPopupOverlay = document.getElementById("examPopupOverlay");
-const rankingPopupOverlay = document.getElementById("rankingPopupOverlay");
 const attendanceCard = document.getElementById("attendanceCard");
 const courseRegistrationBanner = document.getElementById(
   "courseRegistrationBanner",
@@ -104,11 +97,8 @@ const courseRegistrationCard = document.getElementById(
 const courseRegistrationCardText = document.getElementById(
   "courseRegistrationCardText",
 );
-const rankingPopupDate = document.getElementById("rankingPopupDate");
 
-const rankingPopupList = document.getElementById("rankingPopupList");
 
-const closeRankingPopup = document.getElementById("closeRankingPopup");
 
 const attendancePopupOverlay = document.getElementById(
   "attendancePopupOverlay",
@@ -162,10 +152,7 @@ const resumeStudySlide = document.getElementById("resumeStudySlide");
 const resumeStudyButton = document.getElementById("resumeStudyButton");
 
 // 追加 定数
-const rankingList = document.getElementById("rankingList");
 
-const rankingDate = document.getElementById("rankingDate");
-const myRanking = document.getElementById("myRanking");
 const closeExamPopup = document.getElementById("closeExamPopup");
 const examPopupLabel = document.getElementById("examPopupLabel");
 const examPopupTitle = document.getElementById("examPopupTitle");
@@ -344,21 +331,6 @@ if (loggedIn !== "true") {
   location.href = "login.html";
 }
 
-async function checkMaintenance(system = {}) {
-  if (!system.maintenance) {
-    return false;
-  }
-
-  const devSnap = await getDoc(doc(db, "developers", studentNumber));
-
-  if (devSnap.exists() && devSnap.data().enabled === true) {
-    return false;
-  }
-
-  location.href = "maintenance.html";
-
-  return true;
-}
 
 window.addEventListener("caremate:classSelectionsUpdated", async (event) => {
   const selections = event.detail?.selections || {};
@@ -469,11 +441,6 @@ async function startApp() {
 
     const system = systemSnap.exists() ? systemSnap.data() : {};
 
-    const maintenanceRedirected = await checkMaintenance(system);
-
-    if (maintenanceRedirected) {
-      return;
-    }
 
     if (!userSnap.exists()) {
       /*
@@ -509,7 +476,7 @@ async function startApp() {
 
     currentHomeUser = user;
     void updateHomeEnrollmentNotice(user);
-    setupHomeReferral();
+
     if (user.grade) localStorage.setItem("grade", String(user.grade));
     if (resumeStudySlide) resumeStudySlide.hidden = !isLeaveActive(user);
 
@@ -554,7 +521,6 @@ async function startApp() {
 
     updateAssignmentNavBadge(),
 
-    loadHomeReferralSummary(),
   ]).catch((error) => {
     console.error("ホーム基本情報読み込みエラー:", error);
   });
@@ -589,7 +555,6 @@ async function startApp() {
 
     loadHomeCourseNews(),
 
-    loadHomeSystemNews(),
 
     loadCourseLinks(),
 
@@ -613,13 +578,8 @@ async function startApp() {
 
   runWhenIdle(() => {
     Promise.all([
-      loadMyRanking(),
-
       updateNewsNavBadge(),
 
-      loadRankingPopup(),
-
-      loadRanking(),
 
       loadAttendancePopup(),
 
@@ -662,34 +622,7 @@ homeEnrollmentNotice?.addEventListener("click", () => {
   location.href = "course_registration.html";
 });
 
-function setupHomeReferral() {
-  if (!homeReferralCard) return;
-  // 管理設定を取得するまでは表示せず、オフ設定時の一瞬の表示を防ぐ。
-  if (homeReferralCard) {
-    homeReferralCard.hidden = true;
-    homeReferralCard.onclick = () => location.assign("referral.html");
-  }
-}
 
-async function loadHomeReferralSummary() {
-  if (!homeReferralCard) return;
-  try {
-    const call = httpsCallable(functions, "getReferralDashboard");
-    const result = await call();
-    const homeVisible = result.data?.homeVisible !== false;
-    if (homeReferralCard) {
-      homeReferralCard.hidden = !homeVisible;
-      if (homeVisible && homeReferralCount) {
-        const count = Math.max(0, Math.min(10, Number(result.data?.invitedCount || 0)));
-        homeReferralCount.textContent = `${count} / 10人`;
-      }
-    }
-  } catch (error) {
-    console.warn("友達招待情報を取得できませんでした:", error);
-    if (homeReferralCard) homeReferralCard.hidden = true;
-  }
-
-}
 
 function academicYearForTransition(date = new Date()) {
   return date.getMonth() < 3 ? date.getFullYear() - 1 : date.getFullYear();
@@ -1594,124 +1527,6 @@ async function loadHomeCourseNews() {
     `;
 }
 
-async function loadHomeSystemNews() {
-  let systemDocs = [];
-
-  let targetedDocs = [];
-
-  const render = () => {
-    const allDocs = [...systemDocs, ...targetedDocs]
-      .sort((a, b) => {
-        const bTime = b.data().createdAt?.toMillis?.() || 0;
-
-        const aTime = a.data().createdAt?.toMillis?.() || 0;
-
-        return bTime - aTime;
-      })
-      .slice(0, 3);
-
-    if (allDocs.length === 0) {
-      homeSystemNews.textContent = "CareMateからのお知らせはありません。";
-
-      return;
-    }
-
-    const systemNewsHtml = allDocs
-      .map((newsDoc) => {
-        const notice = newsDoc.data();
-
-        const created = notice.createdAt?.toDate?.() || null;
-
-        const dateText = formatDateTime(created);
-
-        return `
-                                <div
-                                    class="card news-card"
-                                    onclick="location.href='news.html'">
-
-                                    <div class="news-title">
-                                        💙 ${notice.title || ""}
-                                    </div>
-
-                                    <div class="news-body">
-                                        ${(notice.body || "")
-                                          .split("\n")[0]
-                                          .substring(0, 40)}...
-                                    </div>
-
-                                    <div class="news-date">
-                                        ${dateText}
-                                    </div>
-
-                                </div>
-                            `;
-      })
-      .join("");
-
-    homeSystemNews.innerHTML = `
-
-                ${systemNewsHtml}
-
-                <div
-                    style="
-                        text-align:center;
-                        margin-top:20px;
-                    ">
-
-                    <a href="news.html">
-                        もっと見る →
-                    </a>
-
-                </div>
-
-            `;
-  };
-
-  /*
-    一般向けCareMateお知らせは
-    個人宛取得を待たず、
-    即listener開始。
-    */
-  const systemQuery = query(
-    collection(db, "systemNews"),
-    orderBy("createdAt", "desc"),
-    limit(3),
-  );
-
-  onSnapshot(
-    systemQuery,
-
-    (snapshot) => {
-      systemDocs = snapshot.docs;
-
-      render();
-    },
-
-    (error) => {
-      console.error("CareMateお知らせ取得エラー:", error);
-    },
-  );
-
-  /*
-    個人宛は同時に別通信。
-    取得できたら混ぜて再描画。
-    */
-  try {
-    const targetedSnapshot = await getDocs(
-      query(
-        collection(db, "users", studentNumber, "targetedSystemNews"),
-        orderBy("createdAt", "desc"),
-        limit(3),
-      ),
-    );
-
-    targetedDocs = targetedSnapshot.docs;
-
-    render();
-  } catch (error) {
-    console.error("個人向けCareMateお知らせ取得エラー:", error);
-  }
-}
 
 async function loadTodaySchedule(userData = null) {
   const grade = String(userData?.grade || localStorage.getItem("grade") || "")
@@ -2732,138 +2547,7 @@ async function loadExamMode() {
   }
 }
 
-function loadRankingPopup() {
-  // 出席確認ポップアップ表示中なら出さない
-  const params = new URLSearchParams(location.search);
 
-  if (params.get("attendance") === "1") {
-    return;
-  }
-
-  if (!rankingPopupOverlay) {
-    return;
-  }
-
-  const today = new Date().toISOString().slice(0, 10);
-
-  const key = `rankingPopupShown_${today}`;
-
-  // 今日表示済みなら終了
-  if (localStorage.getItem(key)) {
-    return;
-  }
-
-  rankingPopupOverlay.classList.add("show");
-
-  localStorage.setItem(key, "true");
-}
-
-async function loadRanking() {
-  if (!rankingList) {
-    return;
-  }
-
-  try {
-    const now = new Date();
-
-    // 昨日の日付を取得
-    now.setDate(now.getDate() - 1);
-
-    const yesterday =
-      `${now.getFullYear()}-` +
-      `${String(now.getMonth() + 1).padStart(2, "0")}-` +
-      `${String(now.getDate()).padStart(2, "0")}`;
-
-    const q = query(
-      collection(db, "dailyRanking", yesterday, "users"),
-      orderBy("point", "desc"),
-      limit(3),
-    );
-
-    const snapshot = await getDocs(q);
-
-    if (snapshot.empty) {
-      rankingList.innerHTML = "ランキングデータがありません。";
-
-      return;
-    }
-
-    const rankingRows = await Promise.all(
-      snapshot.docs.map(async (rankingDoc, index) => {
-        const data = rankingDoc.data();
-
-        const studentId = rankingDoc.id;
-
-        const [totalSnap, rankingUserSnap] = await Promise.all([
-          getDoc(doc(db, "totalRanking", studentId)),
-          getDoc(doc(db, "users", studentId)),
-        ]);
-
-        const totalPoint = totalSnap.exists() ? totalSnap.data().point || 0 : 0;
-
-        const rankingUser = rankingUserSnap.exists()
-          ? rankingUserSnap.data()
-          : null;
-
-        const mark = getRankMark(totalPoint);
-
-        const rank = index + 1;
-
-        return `
-                            <div class="ranking-item">
-
-                                <div class="ranking-rank">
-                                    ${
-                                      rank === 1
-                                        ? "🥇"
-                                        : rank === 2
-                                          ? "🥈"
-                                          : rank === 3
-                                            ? "🥉"
-                                            : rank
-                                    }
-                                </div>
-
-                                <div class="ranking-user">
-
-                                    <div class="ranking-name">
-                                        ${mark}${escapeCreditText(
-                                          getAnonymousRankingName(
-                                            studentId,
-                                            rankingUser,
-                                          ),
-                                        )}
-                                    </div>
-
-                                    <div class="ranking-score">
-                                        ${data.point || 0}pt
-                                    </div>
-
-                                </div>
-
-                            </div>
-                        `;
-      }),
-    );
-
-    rankingList.innerHTML = rankingRows.join("");
-
-    if (rankingDate) {
-      const displayDate = new Date();
-
-      displayDate.setDate(displayDate.getDate() - 1);
-
-      rankingDate.textContent =
-        `${displayDate.getFullYear()}年` +
-        `${displayDate.getMonth() + 1}月` +
-        `${displayDate.getDate()}日`;
-    }
-  } catch (e) {
-    console.error(e);
-
-    rankingList.innerHTML = "ランキング取得に失敗しました。";
-  }
-}
 
 function renderCurrentExamSchedule() {
   if (!examScheduleList || !examPage || examSchedules.length === 0) {
@@ -3375,27 +3059,6 @@ if (lectureCalendarNextMonth) {
   };
 }
 
-function hideRankingPopup() {
-  if (!rankingPopupOverlay) {
-    return;
-  }
-
-  rankingPopupOverlay.classList.remove("show");
-}
-
-if (closeRankingPopup) {
-  closeRankingPopup.onclick = () => {
-    hideRankingPopup();
-  };
-}
-
-if (rankingPopupOverlay) {
-  rankingPopupOverlay.onclick = (e) => {
-    if (e.target === rankingPopupOverlay) {
-      hideRankingPopup();
-    }
-  };
-}
 
 function loadAttendancePopup() {
   const params = new URLSearchParams(location.search);

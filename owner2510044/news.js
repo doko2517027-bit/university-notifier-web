@@ -5,12 +5,10 @@ import {
   initializePage,
   loadProfileImage,
   loadUserName,
-  loadMyRanking,
   setupAdminTab,
-  syncTargetedSystemNewsInbox,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import {
   doc,
@@ -22,9 +20,9 @@ import {
   getDocs,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-2";
-import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-2";
-import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
+import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-6";
+import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-6";
 function escapeNewsText(value) {
   return String(value || "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -36,14 +34,11 @@ const themeButton = document.getElementById("themeButton");
 const newsList = document.getElementById("newsList");
 const universityTab = document.getElementById("universityTab");
 const courseTab = document.getElementById("courseTab");
-const systemTab = document.getElementById("systemTab");
-const systemNews = document.getElementById("systemNews");
 const universityNews = document.getElementById("universityNews");
 const courseNews = document.getElementById("courseNews");
 const topProfileImage = document.getElementById("topProfileImage");
 const universityNewsBadge = document.getElementById("universityNewsBadge");
 const courseNewsBadge = document.getElementById("courseNewsBadge");
-const systemNewsBadge = document.getElementById("systemNewsBadge");
 const markAllReadButton = document.getElementById("markAllReadButton");
 
 let readNewsIds = new Set();
@@ -206,16 +201,6 @@ async function markCurrentTabAllAsRead() {
       newsIds = snapshot.docs
         .map((newsDoc) => newsDoc.id)
         .filter((newsId) => !readNewsIds.has(`course_${newsId}`));
-    } else {
-      type = "system";
-      targetContainer = systemNews;
-      targetBadge = systemNewsBadge;
-
-      const snapshot = await getDocs(collection(db, "systemNews"));
-
-      newsIds = snapshot.docs
-        .map((newsDoc) => newsDoc.id)
-        .filter((newsId) => !readNewsIds.has(`system_${newsId}`));
     }
 
     if (newsIds.length === 0) {
@@ -272,11 +257,9 @@ await loadReadNewsIds();
 await initializePage([
   setupAdminTab(),
   loadUserName(userName),
-  loadMyRanking(),
   loadProfileImage(topProfileImage),
   loadNews(),
   loadCourseNews(),
-  loadSystemNews(),
   updateAssignmentNavBadge(),
   updateNewsNavBadge(),
 ]);
@@ -285,33 +268,18 @@ universityTab.onclick = () => {
   universityTab.classList.add("active");
 
   courseTab.classList.remove("active");
-  systemTab.classList.remove("active");
 
   universityNews.style.display = "block";
   courseNews.style.display = "none";
-  systemNews.style.display = "none";
 };
 
 courseTab.onclick = () => {
   courseTab.classList.add("active");
 
   universityTab.classList.remove("active");
-  systemTab.classList.remove("active");
 
   universityNews.style.display = "none";
   courseNews.style.display = "block";
-  systemNews.style.display = "none";
-};
-
-systemTab.onclick = () => {
-  systemTab.classList.add("active");
-
-  universityTab.classList.remove("active");
-  courseTab.classList.remove("active");
-
-  universityNews.style.display = "none";
-  courseNews.style.display = "none";
-  systemNews.style.display = "block";
 };
 
 async function loadNews() {
@@ -691,163 +659,6 @@ document.getElementById("profileButton").onclick = () => {
   location.href = "profile.html";
 };
 
-async function loadSystemNews() {
-  if (!studentNumber) {
-    systemNews.innerHTML = "manaba認証後に表示されます。";
-
-    setNewsTabBadge(systemNewsBadge, 0);
-
-    return;
-  }
-
-  await syncTargetedSystemNewsInbox();
-
-  const q = query(collection(db, "systemNews"), orderBy("createdAt", "desc"));
-
-  const [snapshot, targetedSnapshot] = await Promise.all([
-    getDocs(q),
-    getDocs(collection(db, "users", studentNumber, "targetedSystemNews")),
-  ]);
-
-  if (snapshot.empty && targetedSnapshot.empty) {
-    systemNews.innerHTML = "CareMateからのお知らせはありません。";
-
-    setNewsTabBadge(systemNewsBadge, 0);
-
-    return;
-  }
-
-  let unreadCount = 0;
-
-  const notices = [...snapshot.docs, ...targetedSnapshot.docs]
-    .map((newsDoc) => ({
-      id: newsDoc.id,
-      ...newsDoc.data(),
-    }))
-    .sort((noticeA, noticeB) => {
-      const importantDifference =
-        Number(noticeB.important === true) - Number(noticeA.important === true);
-
-      if (importantDifference !== 0) {
-        return importantDifference;
-      }
-
-      return (
-        getTimestampMilliseconds(noticeB.createdAt) -
-        getTimestampMilliseconds(noticeA.createdAt)
-      );
-    });
-
-  const html = notices
-    .map((notice) => {
-      rememberNewsNotice("system", notice);
-      const created = notice.createdAt?.toDate?.() || null;
-
-      const readId = `system_${notice.id}`;
-
-      const isUnread = !readNewsIds.has(readId);
-
-      if (isUnread) {
-        unreadCount++;
-      }
-
-      const attachments = (Array.isArray(notice.attachments) ? notice.attachments : [])
-        .filter((item) => item &&
-          ["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(item.type));
-      const attachmentHtml = attachments.map((item) => {
-        const url = cloudinaryNewsAttachmentUrl(item.url, item.type);
-        if (!url) return "";
-        const name = escapeNewsText(item.name || "添付ファイル");
-        const href = escapeNewsText(url);
-        return item.type === "application/pdf"
-          ? `<a class="btn system-news-attachment-button" href="${href}" target="_blank" rel="noopener noreferrer">📄 PDFを見る：${name}</a>`
-          : `<a class="system-news-photo-link" href="${href}" target="_blank" rel="noopener noreferrer"><img src="${href}" alt="${name}" loading="lazy"><span>${name}</span></a>`;
-      }).join("");
-
-      return `
-            <div
-                class="card news-card news-readable-card${
-                  notice.important === true ? " is-important" : ""
-                }"
-                data-news-type="system"
-                data-news-id="${notice.id}">
-
-                ${isUnread ? `<span class="news-new-label">NEW</span>` : ""}
-
-                <div class="news-title">
-                    💙 ${escapeNewsText(notice.title)}
-                    ${
-                      notice.important === true
-                        ? `<span class="news-important-badge">📌 重要</span>`
-                        : ""
-                    }
-                </div>
-
-                <div class="news-summary">タップして本文を表示</div>
-
-                ${attachmentHtml ? `<div class="system-news-attachments">${attachmentHtml}</div>` : ""}
-
-                <div class="news-date">
-                    ${formatDateTime(created)}
-                </div>
-
-                ${
-                  isUnread
-                    ? `
-                            <div class="news-read-hint">
-                                タップで既読
-                            </div>
-                        `
-                    : ""
-                }
-
-            </div>
-        `;
-    })
-    .join("");
-
-  systemNews.innerHTML = html;
-  setupNewsPagination(systemNews);
-
-  setNewsTabBadge(systemNewsBadge, unreadCount);
-}
-
-systemNews.addEventListener("click", async (event) => {
-  if (event.target.closest(".system-news-attachments a")) {
-    return;
-  }
-  const card = event.target.closest(".news-readable-card");
-
-  if (!card) {
-    return;
-  }
-
-  const type = card.dataset.newsType;
-
-  const newsId = card.dataset.newsId;
-
-  const readId = `${type}_${newsId}`;
-
-  showNewsDetail(type, newsId);
-
-  if (readNewsIds.has(readId)) {
-    return;
-  }
-
-  const saved = await markNewsAsRead(type, newsId);
-
-  if (!saved) {
-    return;
-  }
-
-  card.querySelector(".news-new-label")?.remove();
-
-  card.querySelector(".news-read-hint")?.remove();
-
-  decreaseNewsTabBadge(systemNewsBadge);
-
-  await updateNewsNavBadge();
-});
 
 const params = new URLSearchParams(location.search);
 
@@ -855,16 +666,14 @@ if (params.get("tab") === "course") {
   courseTab.click();
 }
 
-const requestedNewsType = params.has("systemNews")
-  ? "system"
-  : params.has("courseNews")
+const requestedNewsType = params.has("courseNews")
     ? "course"
     : params.has("universityNews")
       ? "university"
       : "";
-const requestedNewsId = params.get("systemNews") || params.get("courseNews") || params.get("universityNews") || "";
+const requestedNewsId = params.get("courseNews") || params.get("universityNews") || "";
 if (requestedNewsType && requestedNewsId) {
-  const tab = requestedNewsType === "system" ? systemTab : requestedNewsType === "course" ? courseTab : universityTab;
+  const tab = requestedNewsType === "course" ? courseTab : universityTab;
   tab?.click();
   setTimeout(() => showNewsDetail(requestedNewsType, requestedNewsId), 500);
 }

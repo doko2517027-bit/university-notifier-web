@@ -5,13 +5,12 @@ import {
   initializePage,
   loadProfileImage,
   loadUserName,
-  loadMyRanking,
   setupAdminTab,
   isAdmin,
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import {
   collection,
@@ -21,7 +20,7 @@ import {
   setDoc,
   writeBatch,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
 /* ========================================
    HTML要素
@@ -199,8 +198,6 @@ await initializePage([
   setupAdminTab(),
 
   loadUserName(userName),
-
-  loadMyRanking(myRanking),
 
   loadProfileImage(topProfileImage),
 

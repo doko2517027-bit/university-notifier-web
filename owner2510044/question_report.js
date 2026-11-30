@@ -2,9 +2,9 @@ import {
   addDoc,
   collection,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 
-import { db, studentNumber } from "./common.js?owner=20261201-4";
+import { db, studentNumber } from "./common.js?owner=20261201-6";
 
 export async function reportWrongAnswer(button, details) {
   const confirmed = window.confirm(

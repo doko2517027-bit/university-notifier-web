@@ -1,6 +1,6 @@
-import { VERSION } from "./version.js?owner=20261201-2";
-import { savedExternalPasswordFields } from "./settings_password_fields.mjs?owner=20261201-2";
-import { academicYearAt, canReviseAnnualResponse, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-2";
+import { VERSION } from "./version.js?owner=20261201-6";
+import { savedExternalPasswordFields } from "./settings_password_fields.mjs?owner=20261201-6";
+import { academicYearAt, canReviseAnnualResponse, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-6";
 import {
   db,
   auth,
@@ -10,7 +10,6 @@ import {
   initializePage,
   loadProfileImage,
   loadUserName,
-  loadMyRanking,
   setupAdminTab,
   setupOfflineAlert,
   updateAssignmentNavBadge,
@@ -19,7 +18,7 @@ import {
   clearCareMateStoragePreservingDeviceId,
   logoutCareMateSession,
   removeCurrentCareMatePresence,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import {
   doc,
@@ -29,16 +28,16 @@ import {
   addDoc,
   collection,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
 import { signOut } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-6";
 
 import {
   getCareMatePushRegistrationStatus,
   registerDevicePushSubscription,
   requestPushPermissionWithEducation,
-} from "./push_subscription.js?owner=20261201-2";
+} from "./push_subscription.js?owner=20261201-6";
 
 const root = document.documentElement;
 
@@ -58,7 +57,6 @@ const notifySchedule = document.getElementById("notifySchedule");
 const notifyAssignment = document.getElementById("notifyAssignment");
 const notifyReminder = document.getElementById("notifyReminder");
 const notifyCourseNews = document.getElementById("notifyCourseNews");
-const notifySystemNews = document.getElementById("notifySystemNews");
 const enablePushButton = document.getElementById("enablePushButton");
 const pushRegistrationStatus = document.getElementById("pushRegistrationStatus");
 
@@ -78,7 +76,6 @@ setupTheme(themeButton);
 void initializePage([
   setupAdminTab(),
   loadUserName(userName),
-  loadMyRanking(),
   loadProfileImage(topProfileImage),
   loadnotificationSettings(),
   loadRegistrationInfo(),
@@ -130,8 +127,6 @@ async function loadRegistrationInfo() {
       ? isLeaveActive(data) ? "休学中" : `休学予定（${data.leaveStartDate || "開始日未設定"}から）`
       : ({ repeat: "同学年を継続", graduated: "卒業", withdrawn: "退学" }[data.academicStatus] || "在籍中");
   renderAnnualResponseEditor(data, systemSnap?.data()?.annualTransition);
-  document.getElementById("contactInboxLink").hidden =
-    studentNumber !== "2510044";
 }
 
 function updateAnnualResponseRows() {
@@ -322,31 +317,6 @@ document.getElementById("saveCareMatePassword").onclick = async () => {
     button.disabled = false;
   }
 };
-document.getElementById("sendContact").onclick = async () => {
-  const message = document.getElementById("contactMessage").value.trim();
-  if (!message) {
-    alert("お問い合わせ内容を入力してください。");
-    return;
-  }
-  if (!confirm("この内容を管理者へ送信しますか？")) return;
-  try {
-    await addDoc(collection(db, "contacts"), {
-      studentNumber,
-      category: document.getElementById("contactCategory").value,
-      message,
-      status: "new",
-      createdAt: serverTimestamp(),
-    });
-    document.getElementById("contactMessage").value = "";
-    alert(
-      "送信しました。返信は『お問い合わせの履歴・返信を見る』から確認できます。",
-    );
-  } catch (error) {
-    console.error("お問い合わせ送信エラー:", error);
-    alert("送信できませんでした。ログインし直してからもう一度お試しください。");
-  }
-};
-
 document.getElementById("versionText").textContent = `Version ${VERSION}`;
 
 document.getElementById("unregister").addEventListener("click", async () => {
@@ -398,9 +368,6 @@ async function loadnotificationSettings() {
 
   const manabaVerified = snap.data().manabaVerified === true;
 
-  document.getElementById("systemNewsRow").style.display = manabaVerified
-    ? "flex"
-    : "none";
 
   const switchs = snap.data().notificationSettings || {};
 
@@ -412,7 +379,6 @@ async function loadnotificationSettings() {
 
   notifyCourseNews.checked = switchs.courseNews ?? true;
 
-  notifySystemNews.checked = switchs.systemNews ?? true;
 }
 
 function setupNotificationEvents() {
@@ -421,7 +387,6 @@ function setupNotificationEvents() {
     notifyAssignment,
     notifyReminder,
     notifyCourseNews,
-    notifySystemNews,
   ].forEach((input) => {
     input.addEventListener("change", savenotificationSettings);
   });
@@ -436,7 +401,6 @@ async function savenotificationSettings() {
       assignment: notifyAssignment.checked,
       reminder: notifyReminder.checked,
       courseNews: notifyCourseNews.checked,
-      systemNews: notifySystemNews.checked,
     },
   });
 }

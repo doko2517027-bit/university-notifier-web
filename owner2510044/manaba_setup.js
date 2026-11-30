@@ -4,13 +4,13 @@ import {
   initializePage,
   encryptData,
   setupOfflineAlert,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import {
   doc,
   getDoc,
   updateDoc,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
 const manabaPassword = document.getElementById("manabaPassword");
 const savePassword = document.getElementById("savePassword");

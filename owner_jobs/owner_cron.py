@@ -123,8 +123,7 @@ def check_manaba(db):
 
 def main():
     now = datetime.now(JST)
-    if not 7 <= now.hour < 22 and not (now.hour == 22 and now.minute == 0):
-        return
+    within_schedule = 7 <= now.hour < 22 or (now.hour == 22 and now.minute == 0)
     account = json.loads(os.environ["FIREBASE_CREDENTIALS"])
     if account.get("project_id") != "universitynotifier-67517":
         raise ValueError("Unexpected project")
@@ -134,9 +133,27 @@ def main():
     access = db.document(f"access/caremate-{OWNER}").get().to_dict() or {}
     if access.get("active") is not True:
         return
+    manual_ref = db.document(f"{ROOT}/system/ownerManualRun")
+    @firestore.transactional
+    def claim_manual(transaction):
+        snapshot = manual_ref.get(transaction=transaction)
+        data = snapshot.to_dict() or {}
+        expires = data.get("expiresAt")
+        if data.get("studentNumber") == OWNER and data.get("pending") is True and expires and expires > now:
+            transaction.update(manual_ref, {"pending": False, "startedAt": firestore.SERVER_TIMESTAMP})
+            return True
+        return False
+    manual = claim_manual(db.transaction())
+    if not within_schedule and not manual:
+        print("Outside scheduled hours; no authorized manual run pending", flush=True)
+        return
+    if not within_schedule:
+        os.environ["OWNER_SUPPRESS_NOTIFICATIONS"] = "1"
+    app_ref = db.document(f"{ROOT}/system/app")
+    app_ref.set({"lastCronStartedAt": firestore.SERVER_TIMESTAMP, "renderStatus": "running"}, merge=True)
     os.environ.setdefault("CARE_CRON_DEADLINE_EPOCH", str(time.time() + 105))
     errors = []
-    if now.minute in (0, 30):
+    if manual or within_schedule:
         for name, task in [
             ("manaba", lambda: check_manaba(db)),
             ("schedule", lambda: update_schedule(db)),
@@ -149,13 +166,21 @@ def main():
                 errors.append(name)
                 print(f"{name} failed: {type(error).__name__}", flush=True)
     try:
-        run_notifications()
+        if within_schedule:
+            run_notifications()
     except Exception as error:
         errors.append("notifications")
         print(f"notifications failed: {type(error).__name__}", flush=True)
     db.document(f"{ROOT}/system/ownerCronHealth").set({
         "updatedAt": firestore.SERVER_TIMESTAMP, "failures": errors, "studentNumber": OWNER,
     }, merge=True)
+    health = {"renderStatus": "failed" if errors else "success"}
+    if errors:
+        health.update({"lastCronErrorAt": firestore.SERVER_TIMESTAMP, "lastCronError": ", ".join(errors)})
+    else:
+        health.update({"lastCronAt": firestore.SERVER_TIMESTAMP, "lastScheduleCheckAt": firestore.SERVER_TIMESTAMP, "lastAssignmentCheckAt": firestore.SERVER_TIMESTAMP})
+    app_ref.set(health, merge=True)
+    print("Owner-only run completed: " + (", ".join(errors) if errors else "success"), flush=True)
     if errors:
         raise RuntimeError("Failed jobs: " + ", ".join(errors))
 

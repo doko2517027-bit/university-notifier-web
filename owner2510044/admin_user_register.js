@@ -5,7 +5,6 @@ import {
   initializePage,
   loadProfileImage,
   loadUserName,
-  loadMyRanking,
   setupAdminTab,
   isAdmin,
   showToast,
@@ -13,16 +12,16 @@ import {
   updateAccentColor,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import {
   doc,
   getDoc,
   setDoc,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-2";
-import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-2";
-import { initialGradeForStudent } from "./academic_lifecycle.mjs?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
+import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-6";
+import { initialGradeForStudent } from "./academic_lifecycle.mjs?owner=20261201-6";
 
 /* ========================================
    HTML要素
@@ -66,7 +65,6 @@ const notifyReminder = document.getElementById("notifyReminder");
 
 const notifyCourseNews = document.getElementById("notifyCourseNews");
 
-const notifySystemNews = document.getElementById("notifySystemNews");
 
 const registerButton = document.getElementById("subscribe");
 
@@ -95,7 +93,6 @@ updateAccentColor(department?.value || "", major?.value || "");
 await initializePage([
   setupAdminTab(),
   loadUserName(userName),
-  loadMyRanking(),
   loadProfileImage(topProfileImage),
   updateAssignmentNavBadge(),
   updateNewsNavBadge(),
@@ -407,7 +404,6 @@ async function registerStudent() {
 
         courseNews: notifyCourseNews?.checked ?? true,
 
-        systemNews: notifySystemNews?.checked ?? true,
 
       },
 

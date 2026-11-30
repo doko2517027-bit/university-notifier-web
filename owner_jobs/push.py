@@ -28,6 +28,8 @@ def send_push(subscription, title, body, url=""):
 
 
 def send_push_to_user(user_doc, title, body, url=""):
+    if os.getenv("OWNER_SUPPRESS_NOTIFICATIONS") == "1":
+        return []
     """Send to every registered device, falling back to the old user field."""
     device_docs = list(user_doc.reference.collection("pushSubscriptions").stream())
     targets = [

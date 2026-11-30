@@ -1,3 +1,4 @@
+import { collection as sharedCollection } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-storage.js";
 
 import {
@@ -9,7 +10,7 @@ import {
   onValue,
   onDisconnect,
   serverTimestamp as databaseServerTimestamp,
-} from "./owner_database.js?owner=20261201-2";
+} from "./owner_database.js?owner=20261201-6";
 
 import {
   getFirestore,
@@ -23,7 +24,7 @@ import {
   onSnapshot,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
 import {
   initializeApp,
@@ -42,12 +43,12 @@ import {
 import {
   getFunctions,
   httpsCallable,
-} from "./owner_functions.js?owner=20261201-2";
+} from "./owner_functions.js?owner=20261201-6";
 
 import {
   registerDevicePushSubscription,
   requestPushPermissionWithEducation,
-} from "./push_subscription.js?owner=20261201-2";
+} from "./push_subscription.js?owner=20261201-6";
 
 import {
   DEVICE_TOUCH_LAST_SUCCESS_KEY,
@@ -58,10 +59,10 @@ import {
   requiresCareMateReauthentication,
   shouldForceLogoutCareMateSession,
   shouldStartCareMateDeviceTouch,
-} from "./device_touch_controller.mjs?owner=20261201-2";
+} from "./device_touch_controller.mjs?owner=20261201-6";
 
-import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-2";
-import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-2";
+import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-6";
+import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-6";
 const firebaseConfig = {
   apiKey: "AIzaSyAEtS2NGZKqHFh29kmR9OjEpshbC1yvjFY",
   authDomain: "universitynotifier-67517.firebaseapp.com",
@@ -648,180 +649,24 @@ export function parseStudentNumber(value) {
 // 現在ログイン中の学生情報
 export const studentAcademicContext = parseStudentNumber(studentNumber);
 
-const CAREMATE_THEMES = Object.freeze({
-  light: { label: "ライト", icon: "☀️" },
-  dark: { label: "ブラック", icon: "🌙" },
-  pink: { label: "ピンク", icon: "🌸" },
-  green: { label: "グリーン", icon: "🌿" },
-  blue: { label: "ブルー", icon: "💧" },
-  yellow: { label: "イエロー", icon: "🌼" },
-  red: { label: "レッド", icon: "🍎" },
-  purple: { label: "パープル", icon: "🔮" },
-  brown: { label: "ブラウン", icon: "🪵" },
-});
-const REFERRAL_PERSONALIZATION_CACHE_KEY = `careMateReferralPersonalization:${studentNumber || "guest"}`;
-// 画面移動のたびにFunctionsを呼ばず、同じ設定は1時間キャッシュする。
-const REFERRAL_PERSONALIZATION_CACHE_MS = 60 * 60 * 1000;
-let referralPersonalizationState = readReferralPersonalizationCache();
-let referralPersonalizationInFlight = false;
-
-function readReferralPersonalizationCache() {
-  try {
-    return JSON.parse(localStorage.getItem(REFERRAL_PERSONALIZATION_CACHE_KEY) || "null");
-  } catch {
-    return null;
-  }
+function applyCareMateTheme(theme, button = document.getElementById("themeButton")) {
+  const dark = theme === "dark";
+  document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.dataset.caremateTheme = dark ? "dark" : "light";
+  document.documentElement.removeAttribute("data-caremate-photo-background");
+  localStorage.setItem("theme", dark ? "dark" : "light");
+  if (button) { button.textContent = dark ? "☀️" : "🌙"; button.setAttribute("aria-label", dark ? "ライトモードに切り替える" : "ダークモードに切り替える"); }
 }
-
-function applyCareMateTheme(theme, themeButton = document.getElementById("themeButton")) {
-  const normalized = Object.hasOwn(CAREMATE_THEMES, theme) ? theme : "light";
-  document.documentElement.classList.toggle("dark", normalized === "dark");
-  document.documentElement.dataset.caremateTheme = normalized;
-  localStorage.setItem("theme", normalized);
-  if (themeButton) {
-    const hasPalette = referralPersonalizationState?.entitlements?.themes === true;
-    themeButton.textContent = hasPalette ? "🎨" : normalized === "dark" ? "☀️" : "🌙";
-    themeButton.setAttribute("aria-label", hasPalette ? "背景テーマを選ぶ" : normalized === "dark" ? "ライトモードに切り替える" : "ダークモードに切り替える");
-  }
-}
-
-export function setupTheme(themeButton) {
-  const storedTheme = localStorage.getItem("theme") || "light";
-  applyCareMateTheme(storedTheme, themeButton);
-  void initializeReferralPersonalization();
-
-  if (themeButton) {
-    themeButton.onclick = () => {
-      if (referralPersonalizationState?.entitlements?.themes === true) {
-        openCareMateThemePicker(themeButton);
-        return;
-      }
-      const theme = document.documentElement.classList.contains("dark")
-        ? "light"
-        : "dark";
-      applyCareMateTheme(theme, themeButton);
-      void saveCareMatePersonalization({ action: "theme", theme });
-    };
-  }
-
-  document
-    .querySelectorAll("#profileButton, [data-profile-button]")
-    .forEach((profileButton) => {
-      if (profileButton.dataset.profileNavigationBound === "true") {
-        return;
-      }
-
-      profileButton.dataset.profileNavigationBound = "true";
-      profileButton.addEventListener("click", () => {
-        location.href = "profile.html";
-      });
-    });
-
-  window.addEventListener("storage", (event) => {
-    if (event.key === "theme") {
-      applyCareMateTheme(event.newValue || "light", themeButton);
-    }
+export function setupTheme(button) {
+  applyCareMateTheme(localStorage.getItem("theme"), button);
+  if (button) button.onclick = () => applyCareMateTheme(document.documentElement.classList.contains("dark") ? "light" : "dark", button);
+  document.querySelectorAll("#profileButton, [data-profile-button]").forEach(link => {
+    if (link.dataset.profileNavigationBound) return;
+    link.dataset.profileNavigationBound = "true";
+    link.addEventListener("click", () => location.assign("profile.html"));
   });
+  window.addEventListener("storage", event => { if (event.key === "theme") applyCareMateTheme(event.newValue, button); });
 }
-
-function openCareMateThemePicker(anchor) {
-  document.getElementById("careMateThemePicker")?.remove();
-  const picker = document.createElement("div");
-  picker.id = "careMateThemePicker";
-  picker.className = "caremate-theme-picker";
-  picker.setAttribute("role", "dialog");
-  picker.setAttribute("aria-label", "背景テーマを選択");
-  picker.innerHTML = `<div class="caremate-theme-picker-head"><b>背景テーマ</b><button type="button" aria-label="閉じる">×</button></div><div class="caremate-theme-options">${Object.entries(CAREMATE_THEMES).map(([id, item]) => `<button type="button" data-theme-id="${id}" class="${localStorage.getItem("theme") === id ? "is-selected" : ""}"><span>${item.icon}</span><small>${item.label}</small></button>`).join("")}</div>`;
-  document.body.append(picker);
-  picker.querySelector(".caremate-theme-picker-head button").onclick = () => picker.remove();
-  picker.addEventListener("click", async (event) => {
-    const button = event.target.closest("[data-theme-id]");
-    if (!button) return;
-    const theme = button.dataset.themeId;
-    applyCareMateTheme(theme, anchor);
-    picker.remove();
-    await saveCareMatePersonalization({ action: "theme", theme });
-  });
-}
-
-async function saveCareMatePersonalization(data) {
-  if (!auth.currentUser || !studentNumber) return;
-  try {
-    const result = await httpsCallable(functions, "saveReferralPersonalization")(data);
-    referralPersonalizationState = {
-      ...(referralPersonalizationState || {}),
-      personalization: result.data?.personalization || referralPersonalizationState?.personalization,
-    };
-    localStorage.setItem(REFERRAL_PERSONALIZATION_CACHE_KEY, JSON.stringify(referralPersonalizationState));
-  } catch (error) {
-    console.warn("テーマ設定を同期できませんでした:", error);
-  }
-}
-
-async function initializeReferralPersonalization() {
-  if (localStorage.getItem("loggedIn") !== "true" || !/^\d{7}$/.test(String(studentNumber || ""))) return;
-  if (referralPersonalizationState) applyReferralPersonalization(referralPersonalizationState);
-  if (
-    referralPersonalizationState?.fetchedAt &&
-    Date.now() - Number(referralPersonalizationState.fetchedAt) < REFERRAL_PERSONALIZATION_CACHE_MS
-  ) return;
-  if (referralPersonalizationInFlight) return;
-  referralPersonalizationInFlight = true;
-  try {
-    await auth.authStateReady();
-    if (auth.currentUser?.uid !== `caremate-${studentNumber}`) return;
-    const response = await httpsCallable(functions, "getReferralDashboard")();
-    referralPersonalizationState = {
-      entitlements: response.data?.entitlements || {},
-      personalization: response.data?.personalization || {},
-      fetchedAt: Date.now(),
-    };
-    localStorage.setItem(REFERRAL_PERSONALIZATION_CACHE_KEY, JSON.stringify(referralPersonalizationState));
-    applyReferralPersonalization(referralPersonalizationState);
-  } catch (error) {
-    console.warn("紹介特典の表示設定を取得できませんでした:", error);
-  } finally {
-    referralPersonalizationInFlight = false;
-  }
-}
-
-function applyReferralPersonalization(state) {
-  const serverTheme = state?.personalization?.theme;
-  if (serverTheme && Object.hasOwn(CAREMATE_THEMES, serverTheme)) {
-    applyCareMateTheme(serverTheme);
-  } else {
-    applyCareMateTheme(localStorage.getItem("theme") || "light");
-  }
-  applyCareMatePhotoBackground(state);
-}
-
-function applyCareMatePhotoBackground(state) {
-  const root = document.documentElement;
-  const background = state?.personalization?.background;
-  const allowed = state?.entitlements?.photoBackground === true;
-  const url = allowed ? String(background?.url || "") : "";
-  if (!/^https:\/\/res\.cloudinary\.com\/vpctonjf\/image\/upload\//.test(url)) {
-    root.removeAttribute("data-caremate-photo-background");
-    root.style.removeProperty("--caremate-photo-background");
-    root.style.removeProperty("--caremate-photo-blur");
-    root.style.removeProperty("--caremate-photo-overlay");
-    root.style.removeProperty("--caremate-photo-position");
-    return;
-  }
-  const effectsAllowed = state?.entitlements?.backgroundEffects === true;
-  const blur = effectsAllowed ? Math.max(0, Math.min(18, Number(background.blur || 0))) : 0;
-  const brightness = effectsAllowed ? Math.max(40, Math.min(100, Number(background.brightness || 82))) : 82;
-  const position = effectsAllowed && ["center", "top", "bottom"].includes(background.position)
-    ? background.position
-    : "center";
-  const overlayOpacity = Math.max(0, Math.min(0.6, (100 - brightness) / 100));
-  root.dataset.carematePhotoBackground = "true";
-  root.style.setProperty("--caremate-photo-background", `url(${JSON.stringify(url)})`);
-  root.style.setProperty("--caremate-photo-blur", `${blur}px`);
-  root.style.setProperty("--caremate-photo-overlay", `rgba(8, 18, 28, ${overlayOpacity.toFixed(2)})`);
-  root.style.setProperty("--caremate-photo-position", position);
-}
-
 function escapeCommonHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 }
@@ -857,505 +702,12 @@ export async function loadProfileImage(img) {
   img.src = "images/default.png";
 }
 
-export function getRankMark(point) {
-  if (point >= 4000) {
-    return "👑";
-  }
-
-  if (point >= 2000) {
-    return "🐉";
-  }
-
-  if (point >= 1000) {
-    return "🦅";
-  }
-
-  if (point >= 600) {
-    return "🕊‎";
-  }
-
-  if (point >= 300) {
-    return "🦉";
-  }
-
-  if (point >= 150) {
-    return "‪🦜‬";
-  }
-
-  if (point >= 70) {
-    return "🐓";
-  }
-
-  if (point >= 30) {
-    return "🐥";
-  }
-
-  if (point >= 10) {
-    return "🐣";
-  }
-
-  return "🥚";
-}
-
-// ======================
-// ランキング表示名
-// ======================
-
-export function getRankingDisplayName(userId, userData = null) {
-  const normalizedStudentNumber = String(userId || "学籍番号不明");
-
-  if (!userData) {
-    return normalizedStudentNumber;
-  }
-
-  const nickname = String(userData.rankingNickname || "").trim();
-
-  if (userData.rankingDisplayMode === "nickname" && nickname) {
-    return nickname;
-  }
-
-  return normalizedStudentNumber;
-}
-
-// 既存コードとの互換性維持
-export function getAnonymousRankingName(userId, userData = null) {
-  return getRankingDisplayName(userId, userData);
-}
-
-// ランキング画面から一括取得するために使用
-export async function getRankingUserMap() {
-  const snapshot = await getDocs(collection(db, "users"));
-
-  return new Map(
-    snapshot.docs.map((userDoc) => [
-      userDoc.id,
-
-      {
-        id: userDoc.id,
-
-        ...userDoc.data(),
-      },
-    ]),
-  );
-}
-
-// ======================
-// ランキング表示名
-// 初回設定ポップアップ
-// ======================
-
-let rankingNicknamePromptPromise = null;
-
-export async function setupRankingNicknamePrompt() {
-  if (!studentNumber) {
-    return;
-  }
-
-  if (rankingNicknamePromptPromise) {
-    return rankingNicknamePromptPromise;
-  }
-
-  rankingNicknamePromptPromise = checkRankingNicknamePrompt().finally(() => {
-    rankingNicknamePromptPromise = null;
-  });
-
-  return rankingNicknamePromptPromise;
-}
-
-async function checkRankingNicknamePrompt() {
-  try {
-    const userRef = doc(db, "users", studentNumber);
-
-    const snapshot = await getDoc(userRef);
-
-    if (!snapshot.exists()) {
-      return;
-    }
-
-    const userData = snapshot.data() || {};
-
-    if (userData.rankingNicknamePromptCompleted === true) {
-      return;
-    }
-
-    await showRankingNicknamePrompt(userRef, userData);
-  } catch (error) {
-    console.error("ランキング表示名確認エラー:", error);
-  }
-}
-
-function showRankingNicknamePrompt(userRef, userData) {
-  return new Promise((resolve) => {
-    const oldOverlay = document.getElementById("rankingNicknamePrompt");
-
-    if (oldOverlay) {
-      oldOverlay.remove();
-    }
-
-    const overlay = document.createElement("div");
-
-    overlay.id = "rankingNicknamePrompt";
-
-    overlay.className = "exam-popup-overlay";
-
-    overlay.innerHTML = `
-
-            <div
-                class="exam-popup-card"
-                style="
-                    text-align:left;
-                    max-width:420px;
-                ">
-
-                <div
-                    class="exam-popup-icon"
-                    style="margin-bottom:16px;">
-                    🏆
-                </div>
-
-                <p
-                    class="exam-popup-label"
-                    style="text-align:center;">
-                    ランキング表示名
-                </p>
-
-                <h2
-                    style="
-                        margin:0 0 12px;
-                        text-align:center;
-                    ">
-                    ニックネームを設定しますか？
-                </h2>
-
-                <p
-                    style="
-                        margin:0 0 18px;
-                        color:var(--subtext);
-                        line-height:1.7;
-                    ">
-
-                    現在ランキングでは
-                    <b>${studentNumber}</b>
-                    と表示されています。
-
-                    <br><br>
-
-                    ニックネームを設定すると、
-                    ランキングでは学籍番号の代わりに
-                    ニックネームが表示されます。
-
-                    <br><br>
-
-                    あとからプロフィール画面で
-                    変更できます。
-
-                </p>
-
-                <label
-                    for="rankingNicknamePromptInput"
-                    style="
-                        display:block;
-                        margin-bottom:7px;
-                        font-weight:800;
-                    ">
-                    ニックネーム
-                </label>
-
-                <input
-                    id="rankingNicknamePromptInput"
-                    type="text"
-                    maxlength="20"
-                    autocomplete="off"
-                    placeholder="例：ケアメイト"
-                    style="
-                        width:100%;
-                        box-sizing:border-box;
-                        margin-bottom:8px;
-                    ">
-
-                <small
-                    style="
-                        display:block;
-                        color:var(--subtext);
-                        margin-bottom:20px;
-                    ">
-                    20文字以内
-                </small>
-
-                <button
-                    id="saveRankingNicknamePrompt"
-                    type="button"
-                    class="btn btn-primary"
-                    style="
-                        width:100%;
-                        margin:0 0 10px;
-                    ">
-                    ニックネームを設定
-                </button>
-
-                <button
-                    id="skipRankingNicknamePrompt"
-                    type="button"
-                    class="btn"
-                    style="
-                        width:100%;
-                        margin:0;
-                    ">
-                    学籍番号のまま使う
-                </button>
-
-            </div>
-        `;
-
-    document.body.appendChild(overlay);
-
-    const input = overlay.querySelector("#rankingNicknamePromptInput");
-
-    const saveButton = overlay.querySelector("#saveRankingNicknamePrompt");
-
-    const skipButton = overlay.querySelector("#skipRankingNicknamePrompt");
-
-    input.value = String(userData.rankingNickname || "").trim();
-
-    const closePopup = () => {
-      overlay.classList.remove("show");
-
-      setTimeout(() => {
-        overlay.remove();
-      }, 220);
-
-      resolve();
-    };
-
-    const setBusy = (busy) => {
-      input.disabled = busy;
-
-      saveButton.disabled = busy;
-
-      skipButton.disabled = busy;
-    };
-
-    saveButton.onclick = async () => {
-      const nickname = input.value.trim();
-
-      if (!nickname) {
-        alert("ニックネームを入力してください。");
-
-        input.focus();
-
-        return;
-      }
-
-      if (nickname.length > 20) {
-        alert("ニックネームは20文字以内で入力してください。");
-
-        return;
-      }
-
-      try {
-        setBusy(true);
-
-        await updateDoc(userRef, {
-          rankingNickname: nickname,
-
-          rankingDisplayMode: "nickname",
-
-          rankingNicknamePromptCompleted: true,
-
-          rankingNicknameUpdatedAt: serverTimestamp(),
-
-          rankingNicknameUpdatedBy: studentNumber,
-        });
-
-        showToast("ランキング表示名を設定しました");
-
-        closePopup();
-      } catch (error) {
-        console.error("ランキング表示名保存エラー:", error);
-
-        alert("ニックネームを保存できませんでした。");
-
-        setBusy(false);
-      }
-    };
-
-    skipButton.onclick = async () => {
-      try {
-        setBusy(true);
-
-        await updateDoc(userRef, {
-          rankingDisplayMode: "student_number",
-
-          rankingNicknamePromptCompleted: true,
-
-          rankingNicknameUpdatedAt: serverTimestamp(),
-
-          rankingNicknameUpdatedBy: studentNumber,
-        });
-
-        showToast("ランキングでは学籍番号を表示します");
-
-        closePopup();
-      } catch (error) {
-        console.error("ランキング表示設定保存エラー:", error);
-
-        alert("設定を保存できませんでした。");
-
-        setBusy(false);
-      }
-    };
-
-    requestAnimationFrame(() => {
-      overlay.classList.add("show");
-
-      setTimeout(() => {
-        input.focus();
-      }, 220);
-    });
-  });
-}
-
 export async function loadUserName(element, user = null) {
-  if (!element || !studentNumber) {
-    if (element) {
-      element.textContent = "Unknownさん";
-    }
-
-    return;
-  }
-
-  /*
-    名前と累計ポイントを
-    同時取得する。
-    */
-  const [userSnap, userPointSnap] = await Promise.all([
-    cachedGetDoc(
-      `publicUsers/${studentNumber}`,
-      doc(db, "publicUsers", studentNumber),
-    ),
-
-    cachedGetDoc(
-      `totalRanking/${studentNumber}`,
-      doc(db, "totalRanking", studentNumber),
-    ),
-  ]);
-
-  const ownProfile = userSnap.exists() ? userSnap.data() :
-    user || (await getDoc(doc(db, "users", studentNumber))).data() || {};
-  const name = ownProfile.name || ownProfile.fullName || studentNumber;
-
-  const point = userPointSnap.exists() ? userPointSnap.data().point || 0 : 0;
-
-  const mark = getRankMark(point);
-
-  element.textContent = `${mark}${name}さん`;
+  if (!element || !studentNumber) return;
+  const publicUser = await cachedGetDoc(`publicUsers/${studentNumber}`, doc(db, "publicUsers", studentNumber));
+  const profile = publicUser.exists() ? publicUser.data() : user || (await getDoc(doc(db, "users", studentNumber))).data() || {};
+  element.textContent = `${profile.name || profile.fullName || studentNumber}さん`;
 }
-
-let myRankingUnsubscribe = null;
-
-export async function loadMyRanking() {
-  const element = document.getElementById("myRanking");
-
-  if (!element || !studentNumber) {
-    return;
-  }
-
-  /*
-    ランキング表示を
-    ニックネーム確認処理で待たせない。
-    */
-  void setupRankingNicknamePrompt();
-
-  const userInfo = element.closest(".top-user-info");
-
-  if (userInfo) {
-    userInfo.classList.add("is-clickable");
-
-    userInfo.title = "ポイントとランキングを見る";
-
-    userInfo.onclick = () => {
-      location.href = "points.html";
-    };
-  }
-
-  try {
-    const now = new Date();
-
-    const today =
-      `${now.getFullYear()}-` +
-      `${String(now.getMonth() + 1).padStart(2, "0")}-` +
-      `${String(now.getDate()).padStart(2, "0")}`;
-
-    /*
-        Firestore側ですでに
-        ポイント降順に並べる。
-        */
-    const rankingQuery = query(
-      collection(db, "dailyRanking", today, "users"),
-      orderBy("point", "desc"),
-    );
-
-    /*
-        万一もう一度呼ばれても
-        listenerを二重登録しない。
-        */
-    if (myRankingUnsubscribe) {
-      myRankingUnsubscribe();
-
-      myRankingUnsubscribe = null;
-    }
-
-    myRankingUnsubscribe = onSnapshot(
-      rankingQuery,
-
-      (rankingSnap) => {
-        const docs = rankingSnap.docs;
-
-        const myIndex = docs.findIndex(
-          (rankingDoc) => rankingDoc.id === studentNumber,
-        );
-
-        if (myIndex === -1) {
-          element.innerHTML = `
-                            <span class="my-ranking">
-                                順位なし 0pt
-                            </span>
-                        `;
-
-          return;
-        }
-
-        const rank = myIndex + 1;
-
-        const point = docs[myIndex].data().point || 0;
-
-        let medal = "";
-
-        if (rank === 1) {
-          medal = "🥇";
-        } else if (rank === 2) {
-          medal = "🥈";
-        } else if (rank === 3) {
-          medal = "🥉";
-        }
-
-        element.innerHTML = `
-                        <span class="my-ranking">
-                            ${medal}
-                            ${rank}位 ${point}pt
-                        </span>
-                    `;
-      },
-
-      (error) => {
-        console.error("順位リアルタイム取得エラー", error);
-      },
-    );
-  } catch (error) {
-    console.error("順位取得エラー", error);
-  }
-}
-
 export function showPage() {
   document.body.classList.remove("page-loading");
   document.body.classList.add("page-loaded");
@@ -1444,7 +796,6 @@ export async function initializePage(tasks = []) {
   setupAutoBackButton();
   showPage();
   // ページ固有データが遅い場合も、保存済みテーマを先に復元する。
-  void initializeReferralPersonalization();
   initializeGlobalStudyTracking({
     db,
     studentNumber,
@@ -1731,10 +1082,10 @@ export async function setupAdminTab() {
     `;
 
   try {
-    onSnapshot(collection(db, "reports"), (reportsSnapshot) => {
+    onSnapshot(sharedCollection(db, "reports"), (reportsSnapshot) => {
       const unresolvedCount = reportsSnapshot.docs.filter(
         (item) =>
-          !["closed", "corrected", "resolved"].includes(
+          item.data().type === "questionAnswer" && !["closed", "corrected", "resolved"].includes(
             item.data().status || "open",
           ),
       ).length;
@@ -1853,8 +1204,8 @@ export function renderPostCard({
 
         <div>
             <div class="student-number">
-                <img 
-                src="${photo}" 
+                <img
+                src="${photo}"
                 loading="lazy"
                 class="top-profile-image">
                 ${post.studentNumber}
@@ -1990,33 +1341,8 @@ export async function updateAssignmentNavBadge() {
   }
 }
 
-let targetedSystemNewsSyncPromise = null;
 
-export async function syncTargetedSystemNewsInbox() {
-  if (!studentNumber) return false;
-  const storageKey = `careMateTargetedNewsSync:${studentNumber}`;
-  const lastSyncedAt = Number(sessionStorage.getItem(storageKey) || 0);
-  if (Date.now() - lastSyncedAt < 10 * 60 * 1000) return true;
-  if (targetedSystemNewsSyncPromise) return targetedSystemNewsSyncPromise;
 
-  targetedSystemNewsSyncPromise = httpsCallable(
-    functions,
-    "syncTargetedSystemNewsInbox",
-  )({})
-    .then(() => {
-      sessionStorage.setItem(storageKey, String(Date.now()));
-      return true;
-    })
-    .catch((error) => {
-      // 個別お知らせの回復に失敗しても、ページ本体や既存のお知らせは表示する。
-      console.warn("個別お知らせを同期できませんでした:", error);
-      return false;
-    })
-    .finally(() => {
-      targetedSystemNewsSyncPromise = null;
-    });
-  return targetedSystemNewsSyncPromise;
-}
 
 export async function updateNewsNavBadge() {
   const badge = document.getElementById("newsNavBadge");
@@ -2026,7 +1352,7 @@ export async function updateNewsNavBadge() {
   }
 
   try {
-    await syncTargetedSystemNewsInbox();
+
     const department = localStorage.getItem("department") || "";
 
     const major = localStorage.getItem("major") || "";
@@ -2058,8 +1384,6 @@ export async function updateNewsNavBadge() {
       readSnapshot,
       universitySnapshot,
       courseSnapshot,
-      systemSnapshot,
-      targetedSystemSnapshot,
     ] =
       await Promise.all([
         getDocs(collection(db, "users", studentNumber, "readNews")),
@@ -2068,9 +1392,6 @@ export async function updateNewsNavBadge() {
 
         getDocs(collection(db, "courseNews", studentNumber, "news")),
 
-        getDocs(collection(db, "systemNews")),
-
-        getDocs(collection(db, "users", studentNumber, "targetedSystemNews")),
       ]);
 
     const readNewsIds = new Set(readSnapshot.docs.map((readDoc) => readDoc.id));
@@ -2079,7 +1400,7 @@ export async function updateNewsNavBadge() {
 
     let courseUnreadCount = 0;
 
-    let systemUnreadCount = 0;
+
 
     universitySnapshot?.forEach((newsDoc) => {
       if (!readNewsIds.has(`university_${newsDoc.id}`)) {
@@ -2093,20 +1414,8 @@ export async function updateNewsNavBadge() {
       }
     });
 
-    systemSnapshot.forEach((newsDoc) => {
-      if (!readNewsIds.has(`system_${newsDoc.id}`)) {
-        systemUnreadCount++;
-      }
-    });
-
-    targetedSystemSnapshot.forEach((newsDoc) => {
-      if (!readNewsIds.has(`system_${newsDoc.id}`)) {
-        systemUnreadCount++;
-      }
-    });
-
     const totalCount =
-      universityUnreadCount + courseUnreadCount + systemUnreadCount;
+      universityUnreadCount + courseUnreadCount;
 
     if (totalCount <= 0) {
       badge.hidden = true;

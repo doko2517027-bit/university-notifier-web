@@ -1,12 +1,12 @@
-import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261201-4";
+import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261201-6";
 
 import {
   doc,
   getDoc,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
-import { reportWrongAnswer } from "./question_report.js?owner=20261201-2";
-import { awardDailyQuestionPoints } from "./test_points.js?owner=20261201-2";
+import { reportWrongAnswer } from "./question_report.js?owner=20261201-6";
+import { recordCorrectAnswer } from "./test_answers.js?owner=20261201-6";
 import {
   loadTestSession,
   createNewTestSession,
@@ -14,19 +14,17 @@ import {
   scrubberHtml,
   setupScrubber,
   finishTest,
-} from "./test_session.js?owner=20261201-2";
+} from "./test_session.js?owner=20261201-6";
 import {
-  studyPointHtml,
   studySearchHtml,
   setupStudyTools,
-  refreshTotalPoints,
-} from "./study_tools.js?owner=20261201-2";
+} from "./study_tools.js?owner=20261201-6";
 import {
   startStudyTimer,
   stopExamStudyTimer,
   markQuestionShown,
   recordQuestionAttempt,
-} from "./study_tracking.js?owner=20261201-2";
+} from "./study_tracking.js?owner=20261201-6";
 
 const themeButton = document.getElementById("themeButton");
 const topProfileImage = document.getElementById("topProfileImage");
@@ -40,7 +38,7 @@ let currentFillIndex = 0;
 let fillCompleted = false;
 let subjectName = "科目";
 let unitName = "単元";
-let sessionPoints = 0;
+
 let fillSession = null;
 let sourceFillBlank = [];
 
@@ -215,7 +213,7 @@ function renderFillQuestion() {
 
                 <h2 class="test-question-text">${escapeHtml(q.question)}</h2>
 
-                ${studyPointHtml(4)}
+
 
                 ${renderQuestionImage(q)}
 
@@ -298,11 +296,11 @@ document.addEventListener("click", async (e) => {
         fillSession,
       );
       finishTest(
-        sessionPoints,
+
         async () => {
           fillCompleted = false;
           await startNewFillSession();
-          sessionPoints = 0;
+
           renderFillQuestion();
         },
         () => (location.href = "exam.html"),
@@ -375,9 +373,8 @@ document.addEventListener("click", async (e) => {
     panel.classList.add("correct");
     panel.querySelector(".test-mark").textContent = "○";
 
-    const awarded = await awardDailyQuestionPoints({
+    await recordCorrectAnswer({
       type: "fillBlank",
-      points: 4,
       subjectId,
       subjectName,
       unitId,
@@ -385,14 +382,6 @@ document.addEventListener("click", async (e) => {
         visibleFillBlank[currentFillIndex].id ?? currentFillIndex,
       ),
     });
-    if (awarded.awarded) {
-      sessionPoints += 4;
-      panel.insertAdjacentHTML(
-        "afterbegin",
-        '<div class="point-earned-effect">＋4pt</div>',
-      );
-      await refreshTotalPoints(questions);
-    }
   } else {
     result.textContent = `不正解　正解：${card.dataset.answer}`;
     panel.classList.add("wrong");

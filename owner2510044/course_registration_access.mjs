@@ -1,4 +1,4 @@
-import { isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-2";
+import { isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-6";
 
 export function courseRegistrationAccess(user = {}, { previewMode = false } = {}) {
   if (previewMode) {

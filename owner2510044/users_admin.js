@@ -7,43 +7,42 @@ import {
   initializePage,
   loadProfileImage,
   loadUserName,
-  loadMyRanking,
   setupAdminTab,
   isAdmin,
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import {
   readAdminScopeFromUrl,
   matchesAdminScope,
   withAdminScope,
-} from "./admin_scope.js?owner=20261201-2";
+} from "./admin_scope.js?owner=20261201-6";
 
-import { isPrimaryDeviceAuditViewer } from "./device_audit_access.mjs?owner=20261201-2";
+import { isPrimaryDeviceAuditViewer } from "./device_audit_access.mjs?owner=20261201-6";
 import {
   formatAcademicGrade,
   normalizeAcademicGrade,
-} from "./grade_display.mjs?owner=20261201-2";
+} from "./grade_display.mjs?owner=20261201-6";
 
 import {
   getPrimaryPresenceDevice,
   normalizePresenceDevices,
-} from "./presence_devices.mjs?owner=20261201-2";
+} from "./presence_devices.mjs?owner=20261201-6";
 
 import {
   collection,
   getDocs,
   onSnapshot,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
-import { httpsCallable } from "./owner_functions.js?owner=20261201-2";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-6";
 
 import {
   ref,
   onValue,
-} from "./owner_database.js?owner=20261201-2";
+} from "./owner_database.js?owner=20261201-6";
 
 const userName = document.getElementById("userName");
 
@@ -123,7 +122,6 @@ if (!admin) {
 await initializePage([
   setupAdminTab(),
   loadUserName(userName),
-  loadMyRanking(),
   loadProfileImage(topProfileImage),
   loadUsers(),
   updateAssignmentNavBadge(),
@@ -560,13 +558,11 @@ function getFilteredUsers() {
 
     const userNameText = getUserName(user);
 
-    const rankingNicknameText = String(user.rankingNickname || "");
 
     const matchesKeyword =
       !keyword ||
       String(user.id).toLowerCase().includes(keyword) ||
       userNameText.toLowerCase().includes(keyword) ||
-      rankingNicknameText.toLowerCase().includes(keyword) ||
       userDepartment.toLowerCase().includes(keyword);
 
     const matchesDepartment =
@@ -632,9 +628,9 @@ function createUserHtml(user) {
 
   const studentName = getUserName(user);
 
-  const rankingNickname = String(user.rankingNickname || "").trim();
+  const displayName = String(user.name || user.fullName || "").trim();
 
-  const rankingNicknameLabel = rankingNickname || "未設定";
+  const displayNameLabel = displayName || "名前未登録";
 
   const department = getUserDepartment(user);
 
@@ -657,7 +653,7 @@ function createUserHtml(user) {
                         ${deviceAuditEnabled ? status.icon : "👤"}
                         ${escapeHtml(user.id)}
                         /
-                        ${escapeHtml(rankingNicknameLabel)}
+                        ${escapeHtml(displayNameLabel)}
                     </strong>
 
                     ${deviceAuditEnabled ? `<span class="admin-user-status">
@@ -1399,7 +1395,6 @@ function formatPageName(page) {
     "curriculum_admin.html": "カリキュラム管理",
     "attendance_admin.html": "出席管理",
     "reports_admin.html": "通報管理",
-    "system_news_admin.html": "CareMateお知らせ管理",
   };
 
   return pageNames[fileName] || fileName || "不明な画面";

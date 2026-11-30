@@ -12,9 +12,9 @@ caremate-static-v1
 ↓
 caremate-static-v2
 */
-const STATIC_CACHE = "caremate-owner-static-v157";
+const STATIC_CACHE = "caremate-owner-static-v159";
 
-const RUNTIME_CACHE = "caremate-owner-runtime-v157";
+const RUNTIME_CACHE = "caremate-owner-runtime-v159";
 
 const CACHE_NAMES = [STATIC_CACHE, RUNTIME_CACHE];
 
@@ -72,17 +72,11 @@ const CORE_ASSETS = [
 
   "login.js?v=20261001-2",
 
-  "register.html",
 
-  "register.js?v=20261015-1",
 
-  "referral.html",
 
-  "referral.js?v=20261002-2",
 
-  "referral_admin.html",
 
-  "referral_admin.js?v=20261008-1",
 
   "users_admin.html",
 
@@ -110,13 +104,9 @@ const CORE_ASSETS = [
 
   "calendar_holidays.mjs",
 
-  "calendar_admin.html",
 
-  "calendar_admin.js",
 
-  "cost_admin.html",
 
-  "cost_admin.js?v=20261002-2",
 
   "exam.html",
 
@@ -221,7 +211,7 @@ self.addEventListener("activate", (event) => {
 
       await Promise.all(
         cacheKeys.map((cacheName) => {
-          const isCareMateCache = cacheName.startsWith("caremate-");
+          const isCareMateCache = cacheName.startsWith("caremate-owner-") || ["caremate-static-v156", "caremate-runtime-v155"].includes(cacheName);
 
           const isCurrentCache = CACHE_NAMES.includes(cacheName);
 
@@ -303,7 +293,7 @@ self.addEventListener("fetch", (event) => {
         裏で最新版を取得する。
         */
   if (isStaticAsset(request, url)) {
-    event.respondWith(handleStaticRequest(request));
+    event.respondWith(fetch(request, {cache: "no-store"}).catch(() => caches.match(request)));
   }
 });
 

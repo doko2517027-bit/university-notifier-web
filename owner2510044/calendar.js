@@ -1,20 +1,20 @@
 import {
   db, studentNumber, setupTheme, initializePage, loadProfileImage,
-  loadUserName, loadMyRanking, setupAdminTab, updateAssignmentNavBadge,
+  loadUserName, setupAdminTab, updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-4";
-import { loadPersonalTimetableData } from "./personal_timetable_data.js?owner=20261201-2";
-import { filterSelectedClassEntries, extractClassGroups, effectiveClassSelections } from "./class_selection.js?owner=20261201-2";
-import { JAPANESE_HOLIDAYS } from "./calendar_holidays.mjs?owner=20261201-2";
+} from "./common.js?owner=20261201-6";
+import { loadPersonalTimetableData } from "./personal_timetable_data.js?owner=20261201-6";
+import { filterSelectedClassEntries, extractClassGroups, effectiveClassSelections } from "./class_selection.js?owner=20261201-6";
+import { JAPANESE_HOLIDAYS } from "./calendar_holidays.mjs?owner=20261201-6";
 import {
   REMINDER_OPTIONS, dateKey, parsemanabaDeadline, monthCells,
   matchesSharedAudience, safeReminderMinutes, normalizeCalendarView,
   weekDays, shiftCalendarDate,
-} from "./calendar_model.mjs?owner=20261201-2";
+} from "./calendar_model.mjs?owner=20261201-6";
 import {
   collection, doc, getDoc, getDocs, query, where, addDoc, updateDoc,
   deleteDoc, setDoc, serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -87,7 +87,7 @@ async function loadCalendarData() {
   }
   const sources = await Promise.allSettled([
     getDocs(query(collection(db, "calendarEvents"), where("ownerId", "==", studentNumber))),
-    getDocs(collection(db, "calendarSharedEvents")),
+    Promise.resolve({docs: []}),
     getDocs(collection(db, "calendarAssignments", studentNumber, "items")),
     getDoc(doc(db, "assignments", studentNumber)),
     getDocs(collection(db, "calendarReminderPreferences", studentNumber, "items")),
@@ -393,5 +393,5 @@ $("calendarEventForm").onsubmit = async (event) => {
 
 await initializePage([
   setupAdminTab(), loadUserName($("userName")), loadProfileImage($("topProfileImage")),
-  loadMyRanking(), updateAssignmentNavBadge(), updateNewsNavBadge(), loadCalendarData(),
+  updateAssignmentNavBadge(), updateNewsNavBadge(), loadCalendarData(),
 ]);

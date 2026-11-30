@@ -1,10 +1,10 @@
-import { db, studentNumber } from "./common.js?owner=20261201-4";
+import { db, studentNumber } from "./common.js?owner=20261201-6";
 import {
   doc,
   getDoc,
   setDoc,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
 async function idFor(type, subjectId, unitId) {
   const data = new TextEncoder().encode(`${type}|${subjectId}|${unitId}`);
@@ -175,10 +175,10 @@ export function setupScrubber(root, onMove) {
   };
   input.onchange = () => onMove(Number(input.value) - 1);
 }
-export function finishTest(sessionPoints, retry, back) {
+export function finishTest(retry, back) {
   if (
     confirm(
-      `全問終了！\n今回獲得 ${sessionPoints}ポイント\n\nOK：もう一度解く\nキャンセル：問題選択へ`,
+      `全問終了！\n\nOK：もう一度解く\nキャンセル：問題選択へ`,
     )
   )
     retry();

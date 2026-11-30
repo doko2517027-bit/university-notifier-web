@@ -1,10 +1,10 @@
-import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261201-4";
+import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261201-6";
 import {
   doc,
   getDoc,
-} from "./owner_firestore.js?owner=20261201-2";
-import { reportWrongAnswer } from "./question_report.js?owner=20261201-2";
-import { awardDailyQuestionPoints } from "./test_points.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
+import { reportWrongAnswer } from "./question_report.js?owner=20261201-6";
+import { recordCorrectAnswer } from "./test_answers.js?owner=20261201-6";
 import {
   loadTestSession,
   createNewTestSession,
@@ -12,19 +12,17 @@ import {
   scrubberHtml,
   setupScrubber,
   finishTest,
-} from "./test_session.js?owner=20261201-2";
+} from "./test_session.js?owner=20261201-6";
 import {
-  studyPointHtml,
   studySearchHtml,
   setupStudyTools,
-  refreshTotalPoints,
-} from "./study_tools.js?owner=20261201-2";
+} from "./study_tools.js?owner=20261201-6";
 import {
   startStudyTimer,
   stopExamStudyTimer,
   markQuestionShown,
   recordQuestionAttempt,
-} from "./study_tracking.js?owner=20261201-2";
+} from "./study_tracking.js?owner=20261201-6";
 
 const themeButton = document.getElementById("themeButton");
 const topProfileImage = document.getElementById("topProfileImage");
@@ -37,7 +35,7 @@ let currentIndex = 0;
 let completed = false;
 let subjectName = "科目";
 let unitName = "単元";
-let sessionPoints = 0;
+
 let quizSession = null;
 let sourceQuiz = [];
 
@@ -189,7 +187,7 @@ function renderQuestion() {
             <div class="test-question-number">問題 ${currentIndex + 1} / ${visibleQuiz.length}</div>
             <h2 class="test-question-text">${escapeHtml(q.question)}</h2>
 
-            ${studyPointHtml(2)}
+
 
             ${renderQuestionImage(q)}
 
@@ -280,11 +278,11 @@ document.addEventListener("click", async (event) => {
         quizSession,
       );
       finishTest(
-        sessionPoints,
+
         async () => {
           completed = false;
           await startNewQuizSession();
-          sessionPoints = 0;
+
           renderQuestion();
         },
         () => (location.href = "exam.html"),
@@ -362,22 +360,13 @@ document.addEventListener("click", async (event) => {
     ? "正解！"
     : "不正解";
   if (isCorrect) {
-    const result = await awardDailyQuestionPoints({
+    await recordCorrectAnswer({
       type: "quiz",
-      points: 2,
       subjectId,
       subjectName,
       unitId,
       questionId: String(visibleQuiz[currentIndex].id ?? currentIndex),
     });
-    if (result.awarded) {
-      sessionPoints += 2;
-      panel.insertAdjacentHTML(
-        "afterbegin",
-        '<div class="point-earned-effect">＋2pt</div>',
-      );
-      await refreshTotalPoints(quizArea);
-    }
   }
   await saveTestProgress(
     "quiz",

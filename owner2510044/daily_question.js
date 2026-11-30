@@ -1,28 +1,26 @@
-import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261201-4";
+import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261201-6";
 
 import {
   doc,
   getDoc,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
-import { reportWrongAnswer } from "./question_report.js?owner=20261201-2";
+import { reportWrongAnswer } from "./question_report.js?owner=20261201-6";
 import {
-  awardDailyQuestionPoints,
+  recordCorrectAnswer,
   localDateKey,
-} from "./test_points.js?owner=20261201-2";
-import { dailyQuestionIndex } from "./daily_question_rotation.mjs?owner=20261201-2";
+} from "./test_answers.js?owner=20261201-6";
+import { dailyQuestionIndex } from "./daily_question_rotation.mjs?owner=20261201-6";
 import {
-  studyPointHtml,
   studySearchHtml,
   setupStudyTools,
-  refreshTotalPoints,
-} from "./study_tools.js?owner=20261201-2";
+} from "./study_tools.js?owner=20261201-6";
 import {
   startStudyTimer,
   stopExamStudyTimer,
   markQuestionShown,
   recordQuestionAttempt,
-} from "./study_tracking.js?owner=20261201-2";
+} from "./study_tracking.js?owner=20261201-6";
 
 const themeButton = document.getElementById("themeButton");
 const topProfileImage = document.getElementById("topProfileImage");
@@ -157,7 +155,7 @@ async function loadDailyQuestion() {
             <div class="test-question-number">今日の1問</div>
             <h2 class="test-question-text">${escapeHtml(q.question)}</h2>
 
-            ${studyPointHtml(3)}
+
 
             ${renderQuestionImage(q)}
 
@@ -259,7 +257,7 @@ document.addEventListener("click", async (e) => {
 
     sessionStorage.removeItem("quizPlaying");
 
-    const awarded = await awardDailyQuestionPoints({
+    await recordCorrectAnswer({
       type: "daily",
 
       points: 3,
@@ -272,13 +270,6 @@ document.addEventListener("click", async (e) => {
 
       questionId: String(visibleDailyQuestion.id ?? dailyQuestionSeed),
     });
-    if (awarded.awarded) {
-      panel.insertAdjacentHTML(
-        "afterbegin",
-        '<div class="point-earned-effect">＋3pt</div>',
-      );
-      await refreshTotalPoints(questionArea);
-    }
   } else {
     result.textContent = "不正解";
     sessionStorage.removeItem("quizPlaying");

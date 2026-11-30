@@ -1,7 +1,7 @@
 import {
   formatAcademicGrade,
   normalizeAcademicGrade,
-} from "./grade_display.mjs?owner=20261201-2";
+} from "./grade_display.mjs?owner=20261201-6";
 
 const STORAGE_KEY = "careMateAdminScope";
 

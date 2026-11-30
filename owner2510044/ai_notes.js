@@ -5,9 +5,8 @@ import {
   initializePage,
   loadProfileImage,
   loadUserName,
-  loadMyRanking,
   setupAdminTab,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 import {
   collection,
   doc,
@@ -19,7 +18,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
 const $ = (id) => document.getElementById(id);
 
@@ -97,7 +96,6 @@ setupTheme($("themeButton"));
 await initializePage([
   setupAdminTab(),
   loadUserName($("userName")),
-  loadMyRanking(),
   loadProfileImage($("topProfileImage")),
 ]);
 

@@ -17,14 +17,14 @@
         document.documentElement.classList.add("dark");
       }
     </script>
-  </head>
+  <link rel="stylesheet" href="assignments.css?v=20261201-6" /></head>
 
-  <body class="page-loading">
+  <body class="page-loading assignments-page">
     <div class="top-buttons">
       <div class="top-user-info">
         <span id="userName"> Unknownさん </span>
 
-        <span id="myRanking"></span>
+
       </div>
 
       <div class="top-right">
@@ -45,10 +45,18 @@
 
       <h1>課題</h1>
 
-      <p>未提出課題一覧</p>
+      <p>科目・公開日・締切をまとめて確認</p>
     </header>
 
-    <div id="assignmentList">読み込み中...</div>
+    <main class="assignments-main">
+      <section class="card setting-card assignment-toolbar" aria-label="課題の絞り込み">
+        <div class="assignment-toolbar-heading"><strong id="assignmentSummary">課題を確認しています</strong><button id="assignmentRefresh" class="btn" type="button">再読み込み</button></div>
+        <label class="assignment-search-label" for="assignmentSearch">科目・課題名で検索</label><input id="assignmentSearch" type="search" placeholder="検索" autocomplete="off" />
+        <small id="assignmentUpdated"></small>
+      </section>
+      <div id="assignmentList" aria-live="polite">読み込み中…</div>
+      <nav id="assignmentPager" class="assignment-pager" aria-label="課題のページ"></nav>
+    </main>
 
     <nav class="bottom-nav">
       <a href="index.html">
@@ -86,6 +94,6 @@
       </a>
     </nav>
 
-    <script type="module" src="owner_gate.js?v=4" data-owner-entry="assignments.js?v=20261001-1"></script>
+    <script type="module" src="owner_gate.js?v=6" data-owner-entry="assignments.js?v=20261001-1"></script>
   </body>
 </html>

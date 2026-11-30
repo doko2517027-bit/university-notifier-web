@@ -10,7 +10,7 @@
     <title>管理 | CareMateApp</title>
 
     <link rel="stylesheet" href="style.css?v=20261015-1" />
-  <link rel="stylesheet" href="admin_dashboard.css?v=20261018-1" />
+  <link rel="stylesheet" href="admin_dashboard.css?v=20261201-6" />
     <script defer src="loading_indicator.js?v=20260929-7"></script>
 
     <script>
@@ -25,7 +25,7 @@
       <div class="top-user-info">
         <span id="userName"> Unknownさん </span>
 
-        <span id="myRanking"></span>
+
       </div>
 
       <div class="top-right">
@@ -107,7 +107,7 @@
         <article class="admin-dashboard-card"><span>課題データ取得</span><strong id="lastAssignmentCheckText">----</strong><small>最後に確認した時刻</small></article>
         <article class="admin-dashboard-card"><span>アプリ版</span><strong id="versionText">取得中…</strong><small>Webアプリ</small></article>
       </div>
-      <div class="admin-render-connection"><div><strong>Render 実行履歴</strong><small>スケジュール：日本時間 7:00〜22:00、毎時</small></div><a href="https://dashboard.render.com/cron/crn-db8rvgvavr4c73c4nj5g/runs" target="_blank" rel="noopener noreferrer">現在のCron履歴を開く ↗</a></div>
+      <div class="admin-render-connection"><div><strong>Render 実行履歴</strong><small>スケジュール：日本時間 7:00〜22:00、30分ごと</small></div><a href="https://dashboard.render.com/cron/crn-dc6qik40916s7390ng4g/runs" target="_blank" rel="noopener noreferrer">現在のCron履歴を開く ↗</a></div>
     </section>
 
     <h2>📱 Push通知</h2>
@@ -121,6 +121,7 @@
     </div>
 
     <div class="admin-menu-grid">
+<a class="card setting-card admin-menu-card" href="reports_admin.html"><div class="admin-menu-icon">📝</div><h3>問題の修正依頼</h3><p>学生からの「違います」を確認・修正</p><span id="adminReportCardBadge" class="admin-card-badge" hidden>0</span></a>
       <div
         class="card setting-card admin-menu-card"
         onclick="location.href='users_admin.html'"
@@ -131,22 +132,9 @@
 
         <p>学生情報・オンライン状況</p>
       </div>
-      <div class="card setting-card admin-menu-card" onclick="location.href='calendar_admin.html'">
-        <div class="admin-menu-icon">🗓️</div>
-        <h3>カレンダー管理</h3>
-        <p>学年別の共有予定</p>
-      </div>
 
-      <div
-        class="card setting-card admin-menu-card"
-        onclick="location.href='system_news_admin.html'"
-      >
-        <div class="admin-menu-icon">💙</div>
 
-        <h3>CareMateお知らせ</h3>
 
-        <p>投稿・編集管理</p>
-      </div>
 
       <div
         class="card setting-card admin-menu-card"
@@ -214,66 +202,15 @@
         <p>前期・後期の取得状況</p>
       </div>
 
-      <div
-        class="card setting-card admin-menu-card admin-report-link"
-        onclick="location.href='reports_admin.html'"
-      >
-        <span id="adminReportCardBadge" class="admin-card-badge" hidden>
-          0
-        </span>
 
-        <div class="admin-menu-icon">🚨</div>
 
-        <h3>通報管理</h3>
 
-        <p>対応履歴</p>
-      </div>
-
-      <div
-        id="adminContactCard"
-        class="card setting-card admin-menu-card admin-report-link"
-        hidden
-        onclick="location.href='contact_admin.html'"
-      >
-        <span id="adminContactCardBadge" class="admin-card-badge" hidden
-          >0</span
-        >
-        <div class="admin-menu-icon">💬</div>
-        <h3>お問い合わせ管理</h3>
-        <p>学生との個別チャット</p>
-      </div>
 
     </div>
 
-    <h2>🛠 システム管理</h2>
 
-    <div class="card setting-card">
-      <label class="setting-row">
-        <span>
-          <b>メンテナンスモード</b>
-          <br />
-          <small>
-            ONにすると一般ユーザーを メンテナンス画面へ移動させます
-          </small>
-        </span>
 
-        <input type="checkbox" id="maintenanceToggle" />
-      </label>
 
-      <br />
-
-      <h3>メンテナンスメッセージ</h3>
-
-      <textarea
-        id="maintenanceMessage"
-        rows="5"
-        placeholder="メンテナンス中に表示するメッセージ"
-      ></textarea>
-
-      <br /><br />
-
-      <button id="saveMaintenance" class="btn btn-primary">保存する</button>
-    </div>
 
     <h2>⚙️ 設定</h2>
 
@@ -318,13 +255,7 @@
         <input type="checkbox" id="notifyReminder" />
       </label>
 
-      <label class="setting-row">
-        <span>
-          <b>💙 CareMateからのお知らせ</b><br />
-          <small>運営からのお知らせを投稿した時</small>
-        </span>
-        <input type="checkbox" id="notifySystemNews" />
-      </label>
+
 
       <br />
 
@@ -367,6 +298,6 @@
       </a>
     </nav>
 
-    <script type="module" src="owner_gate.js?v=4" data-owner-entry="admin.js?v=20261018-1"></script>
+    <script type="module" src="owner_gate.js?v=6" data-owner-entry="admin.js?v=20261018-1"></script>
   </body>
 </html>

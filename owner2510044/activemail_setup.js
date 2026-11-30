@@ -4,12 +4,12 @@ import {
   initializePage,
   encryptData,
   setupOfflineAlert,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import {
   doc,
   updateDoc,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
 const mailAddress = document.getElementById("mailAddress");
 const mailPassword = document.getElementById("mailPassword");

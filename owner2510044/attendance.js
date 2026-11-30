@@ -8,15 +8,15 @@ import {
   updateAssignmentNavBadge,
   updateNewsNavBadge,
   setupAttendanceWebPush,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   normalizeCourseName,
-} from "./personal_timetable_data.js?owner=20261201-2";
-import { effectiveClassSelections } from "./class_selection.js?owner=20261201-2";
-import { calculateAttendanceEligibility } from "./attendance_eligibility.mjs?owner=20261201-2";
+} from "./personal_timetable_data.js?owner=20261201-6";
+import { effectiveClassSelections } from "./class_selection.js?owner=20261201-6";
+import { calculateAttendanceEligibility } from "./attendance_eligibility.mjs?owner=20261201-6";
 
 import {
   doc,
@@ -24,14 +24,14 @@ import {
   collection,
   getDocs,
   setDoc,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
 import {
   classifyStartStamp,
   classifyEndStamp,
   getAttendanceActionState,
   ATTENDANCE_STATUS,
-} from "./attendance_rules.js?owner=20261201-2";
+} from "./attendance_rules.js?owner=20261201-6";
 
 import {
   ATTENDANCE_STAMP_SOURCE,
@@ -42,11 +42,11 @@ import {
   stampAttendanceEnd,
   stampAttendanceEarlyLeave,
   markAttendanceAbsent,
-} from "./attendance_stamp.js?owner=20261201-2";
+} from "./attendance_stamp.js?owner=20261201-6";
 
-import { VERSION } from "./version.js?owner=20261201-2";
-import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs?owner=20261201-2";
-import { resolveAttendanceCourseSemester, publishedScheduleSemesterForDate } from "./attendance_course_term.mjs?owner=20261201-2";
+import { VERSION } from "./version.js?owner=20261201-6";
+import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs?owner=20261201-6";
+import { resolveAttendanceCourseSemester, publishedScheduleSemesterForDate } from "./attendance_course_term.mjs?owner=20261201-6";
 
 /* ========================================
    DOM

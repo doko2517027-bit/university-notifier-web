@@ -1,4 +1,4 @@
-import { VERSION } from "./version.js?owner=20261201-2";
+import { VERSION } from "./version.js?owner=20261201-6";
 
 import {
   getAdminScope,
@@ -6,7 +6,7 @@ import {
   scopeLabel,
   withAdminScope,
   matchesAdminScope,
-} from "./admin_scope.js?owner=20261201-2";
+} from "./admin_scope.js?owner=20261201-6";
 
 import {
   db,
@@ -16,14 +16,13 @@ import {
   initializePage,
   loadProfileImage,
   loadUserName,
-  loadMyRanking,
   setupAdminTab,
   isAdmin,
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
   logoutCareMateSession,
-} from "./common.js?owner=20261201-4";
+} from "./common.js?owner=20261201-6";
 
 import { getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
@@ -36,9 +35,9 @@ import {
   getDocs,
   onSnapshot,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-2";
+} from "./owner_firestore.js?owner=20261201-6";
 
-import { registerDevicePushSubscription } from "./push_subscription.js?owner=20261201-2";
+import { registerDevicePushSubscription } from "./push_subscription.js?owner=20261201-6";
 
 /* ========================================
    HTML要素
@@ -70,31 +69,12 @@ const dashboardRefresh = document.getElementById("dashboardRefresh");
 
 const lastScheduleCheckText = document.getElementById("lastScheduleCheckText");
 
-// お問い合わせ管理は担当者 2510044 のみ表示する。
-const adminContactCard = document.getElementById("adminContactCard");
-const adminContactCardBadge = document.getElementById("adminContactCardBadge");
-if (studentNumber === "2510044" && adminContactCard) {
-  adminContactCard.hidden = false;
-  onSnapshot(collection(db, "contacts"), (snapshot) => {
-    const count = snapshot.docs.filter(
-      (item) => !["done", "resolved"].includes(item.data().status || "new"),
-    ).length;
-    if (adminContactCardBadge) {
-      adminContactCardBadge.textContent = count > 99 ? "99+" : String(count);
-      adminContactCardBadge.hidden = count === 0;
-    }
-  });
-}
-
 const lastAssignmentCheckText = document.getElementById(
   "lastAssignmentCheckText",
 );
 
-const maintenanceToggle = document.getElementById("maintenanceToggle");
 
-const maintenanceMessage = document.getElementById("maintenanceMessage");
 
-const saveMaintenance = document.getElementById("saveMaintenance");
 
 const notifySchedule = document.getElementById("notifySchedule");
 
@@ -104,7 +84,6 @@ const notifyReminder = document.getElementById("notifyReminder");
 
 const notifyCourseNews = document.getElementById("notifyCourseNews");
 
-const notifySystemNews = document.getElementById("notifySystemNews");
 
 const enablePushButton = document.getElementById("enablePushButton");
 
@@ -137,11 +116,7 @@ function renderAdminScope() {
 }
 
 function getSystemAppSnapshot() {
-  if (!systemAppPromise) {
-    systemAppPromise = getDoc(doc(db, "system", "app"));
-  }
-
-  return systemAppPromise;
+  return getDoc(doc(db, "system", "app"));
 }
 
 /* ========================================
@@ -160,51 +135,12 @@ if (!admin) {
   throw new Error("管理者権限がありません。");
 }
 
-await auth.authStateReady();
-const adminToken = auth.currentUser
-  ? await getIdTokenResult(auth.currentUser)
-  : null;
-if (
-  studentNumber === "2510044" &&
-  auth.currentUser?.uid === "caremate-2510044" &&
-  adminToken?.claims?.studentNumber === "2510044" &&
-  adminToken?.claims?.admin === true
-) {
-  const menu = document.querySelector(".admin-menu-grid");
-  if (menu && !document.getElementById("adminCostDashboardCard")) {
-    const card = document.createElement("div");
-    card.id = "adminCostDashboardCard";
-    card.className = "card setting-card admin-menu-card cost-dashboard-menu-card";
-    card.setAttribute("onclick", "location.href='cost_admin.html'");
-    card.innerHTML = `
-      <div class="admin-menu-icon">💰</div>
-      <h3>料金・利用状況</h3>
-      <p>月別費用・内訳・アラート</p>
-    `;
-    menu.append(card);
-  }
-  if (menu && !document.getElementById("adminReferralRewardCard")) {
-    const card = document.createElement("div");
-    card.id = "adminReferralRewardCard";
-    card.className = "card setting-card admin-menu-card";
-    card.setAttribute("onclick", "location.href='referral_admin.html'");
-    card.innerHTML = `
-      <div class="admin-menu-icon">🎁</div>
-      <h3>紹介制度管理</h3>
-      <p>10人達成・ギフト付与</p>
-    `;
-    menu.append(card);
-  }
-}
-
 await initializePage([
   setupAdminTab(),
   loadUserName(userName),
-  loadMyRanking(),
   loadProfileImage(topProfileImage),
   loadDashboard(),
   loadSystemStatus(),
-  loadMaintenance(),
   loadNotificationSettings(),
   updateAssignmentNavBadge(),
   updateNewsNavBadge(),
@@ -345,63 +281,7 @@ function adminTimestampMillis(timestamp) {
    メンテナンス設定
 ======================================== */
 
-async function loadMaintenance() {
-  try {
-    const snapshot = await getSystemAppSnapshot();
 
-    if (!snapshot.exists()) {
-      return;
-    }
-
-    const data = snapshot.data();
-
-    if (maintenanceToggle) {
-      maintenanceToggle.checked = data.maintenance === true;
-    }
-
-    if (maintenanceMessage) {
-      maintenanceMessage.value = data.message || "";
-    }
-  } catch (error) {
-    console.error("メンテナンス設定取得エラー:", error);
-  }
-}
-
-async function saveMaintenanceSettings() {
-  if (!maintenanceToggle || !maintenanceMessage || !saveMaintenance) {
-    return;
-  }
-
-  saveMaintenance.disabled = true;
-
-  saveMaintenance.textContent = "保存中...";
-
-  try {
-    await setDoc(
-      doc(db, "system", "app"),
-      {
-        maintenance: maintenanceToggle.checked,
-
-        message: maintenanceMessage.value.trim(),
-      },
-      {
-        merge: true,
-      },
-    );
-
-    systemAppPromise = null;
-
-    showToast("メンテナンス設定を保存しました");
-  } catch (error) {
-    console.error("メンテナンス設定保存エラー:", error);
-
-    alert("メンテナンス設定の保存に失敗しました。");
-  } finally {
-    saveMaintenance.disabled = false;
-
-    saveMaintenance.textContent = "保存する";
-  }
-}
 
 /* ========================================
    管理者本人の通知設定
@@ -429,7 +309,6 @@ async function loadNotificationSettings() {
 
     setChecked(notifyCourseNews, settings.courseNews ?? true);
 
-    setChecked(notifySystemNews, settings.systemNews ?? true);
 
   } catch (error) {
     console.error("通知設定取得エラー:", error);
@@ -452,7 +331,6 @@ async function saveNotificationSettings() {
 
         courseNews: getChecked(notifyCourseNews, true),
 
-        systemNews: getChecked(notifySystemNews, true),
 
       },
     });
@@ -506,9 +384,6 @@ function setupEvents() {
     sendTestPush.onclick = sendTestNotification;
   }
 
-  if (saveMaintenance) {
-    saveMaintenance.onclick = saveMaintenanceSettings;
-  }
 
   if (logoutButton) {
     logoutButton.onclick = async () => {
@@ -525,7 +400,6 @@ function setupEvents() {
     notifyAssignment,
     notifyReminder,
     notifyCourseNews,
-    notifySystemNews,
   ]
     .filter(Boolean)
     .forEach((input) => {
