@@ -1,0 +1,18 @@
+/* Shared owner-only surfaces. Keep dark text and surface tokens paired. */
+html.dark{color-scheme:dark;--bg:#181818;--card:#2b2b2b;--card-bg:#2b2b2b;--surface:#2b2b2b;--surface-bg:#2b2b2b;--input-bg:#222225;--border-color:#48484f;--text-sub:#c5c5ce;--text:#f5f5f5}
+html.dark body{background:#181818;color:var(--text)}
+html.dark :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea,select,option){background-color:#222225;color:#f5f5f5;border-color:#54545b}
+html.dark :is(.modal-card,.attendance-edit-card,.attendance-time-card,.class-selection-card,.news-detail-dialog,.calendar-detail-dialog,.calendar-event-form,.personal-timetable-lesson,.credit-confirmation-item,.admin-detail-field,.admin-readonly-row){background-color:var(--card);color:var(--text)}
+html.dark :is(.attendance-record-list a,.subject-row,.course-row,.history-subject-row){background-color:var(--card-bg);color:var(--text)}
+html.dark body:has(#weatherCard) :is(#examPopupOverlay,#attendancePopupOverlay) .exam-popup-card{background:#252527!important;color:#f5f5f5!important}
+html.dark body:has(#weatherCard) :is(#examPopupOverlay,#attendancePopupOverlay) .exam-popup-card :is(h2,h3,strong,p,small,label){color:#f5f5f5!important}
+html.dark [style*="background:white" i],html.dark [style*="background: white" i],html.dark [style*="background:#fff;" i],html.dark [style*="background: #fff;" i],html.dark [style*="background: #ffffff" i],html.dark [style*="background-color: white" i],html.dark [style*="background-color:#fff" i]{background-color:#2b2b2b!important;color:#f5f5f5!important;background-image:none!important}
+.schedule-metadata{font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.schedule-metadata>strong{font-size:15px}.schedule-metadata a{display:inline-flex;align-items:center;min-height:44px;color:var(--primary)}
+.schedule-metadata details{margin-top:12px}.schedule-metadata summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:24px}
+.schedule-change-list{display:grid;gap:10px;max-height:380px;overflow-y:auto;padding-right:5px;overscroll-behavior:contain}
+.schedule-change-list article{border:1px solid var(--border);padding:12px;border-radius:12px;background:var(--card);color:var(--text)}
+.schedule-change-list p{margin:8px 0 0;line-height:1.7}.timetable-class-choice .btn{display:inline-flex;width:auto;margin:4px;padding:10px 16px;min-height:44px}
+#timetableDate{width:100%;min-height:46px;margin-top:10px;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text)}
+html.dark .schedule-metadata a{color:#8de2d6}
+@media(max-width:560px){.schedule-metadata{padding:16px}.schedule-change-list{max-height:300px}}

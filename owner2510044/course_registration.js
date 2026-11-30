@@ -1,6 +1,6 @@
 import { personalCurriculum, matchesPersonalCurriculum } from "./owner_curriculum_fallback.mjs?v=20261201-10";
 import { ownerReadErrorMessage } from "./owner_read_policy.mjs?v=20261201-10";
-import { resetOwnerReadBackoff } from "./owner_firestore.js?owner=20261201-10";
+import { resetOwnerReadBackoff } from "./owner_firestore.js?owner=20261201-13";
 import {
   db,
   studentNumber,
@@ -12,7 +12,7 @@ import {
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-10";
+} from "./common.js?owner=20261201-13";
 
 import {
   collection,
@@ -25,7 +25,7 @@ import {
   query,
   orderBy,
   limit,
-} from "./owner_firestore.js?owner=20261201-10";
+} from "./owner_firestore.js?owner=20261201-13";
 
 
 /* ========================================

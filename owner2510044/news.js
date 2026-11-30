@@ -1,3 +1,4 @@
+import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
 import {
   db,
   studentNumber,
@@ -8,7 +9,7 @@ import {
   setupAdminTab,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-10";
+} from "./common.js?owner=20261201-13";
 
 import {
   doc,
@@ -20,9 +21,9 @@ import {
   getDocs,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-10";
-import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-10";
-import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-10";
+} from "./owner_firestore.js?owner=20261201-13";
+import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-13";
+import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-13";
 function escapeNewsText(value) {
   return String(value || "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -266,6 +267,7 @@ await initializePage([
   loadUserName(userName),
   loadProfileImage(topProfileImage),
   loadNews(),
+  loadScheduleNotices(),
   loadCourseNews(),
   updateAssignmentNavBadge(),
   updateNewsNavBadge(),
@@ -684,4 +686,10 @@ if (requestedNewsType && requestedNewsId) {
   const tab = requestedNewsType === "course" ? courseTab : universityTab;
   tab?.click();
   setTimeout(() => showNewsDetail(requestedNewsType, requestedNewsId), 500);
+}
+
+async function loadScheduleNotices() {
+ const section = document.getElementById("newsScheduleMetadata");
+ try { const snapshot = await getDoc(doc(db, "schedule", "ns_yamate")); if (snapshot.exists()) renderScheduleMetadata(section, snapshot.data(), { grade: localStorage.getItem("grade") }); }
+ catch { if(section) section.textContent = "大学時間割の更新情報を読み込めませんでした。時間をおいて再読み込みしてください。"; }
 }

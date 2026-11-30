@@ -1,6 +1,6 @@
-import { VERSION } from "./version.js?owner=20261201-10";
-import { savedExternalPasswordFields } from "./settings_password_fields.mjs?owner=20261201-10";
-import { academicYearAt, canReviseAnnualResponse, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-10";
+import { VERSION } from "./version.js?owner=20261201-13";
+import { savedExternalPasswordFields } from "./settings_password_fields.mjs?owner=20261201-13";
+import { academicYearAt, canReviseAnnualResponse, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-13";
 import {
   db,
   auth,
@@ -18,7 +18,7 @@ import {
   clearCareMateStoragePreservingDeviceId,
   logoutCareMateSession,
   removeCurrentCareMatePresence,
-} from "./common.js?owner=20261201-10";
+} from "./common.js?owner=20261201-13";
 
 import {
   doc,
@@ -28,16 +28,16 @@ import {
   addDoc,
   collection,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-10";
+} from "./owner_firestore.js?owner=20261201-13";
 
 import { signOut } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
-import { httpsCallable } from "./owner_functions.js?owner=20261201-10";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-13";
 
 import {
   getCareMatePushRegistrationStatus,
   registerDevicePushSubscription,
   requestPushPermissionWithEducation,
-} from "./push_subscription.js?owner=20261201-10";
+} from "./push_subscription.js?owner=20261201-13";
 
 const root = document.documentElement;
 

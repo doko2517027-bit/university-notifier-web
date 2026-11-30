@@ -1,3 +1,4 @@
+import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
 function withHomeLoadDeadline(task) {
   let timer;
   const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("ホーム情報の取得がタイムアウトしました。")), 10000); });
@@ -19,15 +20,15 @@ import {
   updateAssignmentNavBadge,
   updateNewsNavBadge,
   studentAcademicContext,
-} from "./common.js?owner=20261201-10";
+} from "./common.js?owner=20261201-13";
 
-import { httpsCallable } from "./owner_functions.js?owner=20261201-10";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-13";
 
 import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   isCommonScheduleEvent,
-} from "./personal_timetable_data.js?owner=20261201-10";
+} from "./personal_timetable_data.js?owner=20261201-13";
 
 import {
   setupClassSelection,
@@ -35,11 +36,11 @@ import {
   setClassSelectionSchedule,
   applyClassSelections,
   effectiveClassSelections,
-} from "./class_selection.js?owner=20261201-10";
-import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-10";
-import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-10";
-import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261201-10";
-import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261201-10";
+} from "./class_selection.js?owner=20261201-13";
+import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-13";
+import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-13";
+import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261201-13";
+import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261201-13";
 
 import {
   doc,
@@ -57,15 +58,15 @@ import {
   limit,
   writeBatch,
   arrayUnion,
-} from "./owner_firestore.js?owner=20261201-10";
+} from "./owner_firestore.js?owner=20261201-13";
 
 import {
   getIdTokenResult,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
-import { VERSION } from "./version.js?owner=20261201-10";
-import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-10";
+import { VERSION } from "./version.js?owner=20261201-13";
+import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-13";
 
 document.getElementById("version").textContent = `Version ${VERSION}`;
 
@@ -1427,6 +1428,9 @@ async function loadTodaySchedule(userData = null) {
   const enrolledAliases = personalTimetable?.aliasToCourse || new Map();
 
   const data = personalTimetable?.scheduleData || null;
+  let metadata = document.getElementById("homeScheduleMetadata");
+  if (!metadata) { metadata = document.createElement("section"); metadata.id = "homeScheduleMetadata"; document.getElementById("lectureScheduleCard")?.after(metadata); }
+  renderScheduleMetadata(metadata, data, userData);
 
   if (!data) {
     lectureScheduleLabel.textContent = "講義予定";

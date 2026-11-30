@@ -1,5 +1,6 @@
+import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
 import { ownerReadErrorMessage } from "./owner_read_policy.mjs?v=20261201-10";
-import { resetOwnerReadBackoff } from "./owner_firestore.js?owner=20261201-10";
+import { resetOwnerReadBackoff } from "./owner_firestore.js?owner=20261201-13";
 import {
   db,
   studentNumber,
@@ -10,15 +11,15 @@ import {
   updateAssignmentNavBadge,
   updateNewsNavBadge,
   setupAttendanceWebPush,
-} from "./common.js?owner=20261201-10";
+} from "./common.js?owner=20261201-13";
 
 import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   normalizeCourseName,
-} from "./personal_timetable_data.js?owner=20261201-10";
-import { effectiveClassSelections } from "./class_selection.js?owner=20261201-10";
-import { calculateAttendanceEligibility } from "./attendance_eligibility.mjs?owner=20261201-10";
+} from "./personal_timetable_data.js?owner=20261201-13";
+import { effectiveClassSelections, getSelectedClassForLecture } from "./class_selection.js?owner=20261201-13";
+import { calculateAttendanceEligibility } from "./attendance_eligibility.mjs?owner=20261201-13";
 
 import {
   doc,
@@ -26,14 +27,14 @@ import {
   collection,
   getDocs,
   setDoc,
-} from "./owner_firestore.js?owner=20261201-10";
+} from "./owner_firestore.js?owner=20261201-13";
 
 import {
   classifyStartStamp,
   classifyEndStamp,
   getAttendanceActionState,
   ATTENDANCE_STATUS,
-} from "./attendance_rules.js?owner=20261201-10";
+} from "./attendance_rules.js?owner=20261201-13";
 
 import {
   ATTENDANCE_STAMP_SOURCE,
@@ -44,11 +45,11 @@ import {
   stampAttendanceEnd,
   stampAttendanceEarlyLeave,
   markAttendanceAbsent,
-} from "./attendance_stamp.js?owner=20261201-10";
+} from "./attendance_stamp.js?owner=20261201-13";
 
-import { VERSION } from "./version.js?owner=20261201-10";
-import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs?owner=20261201-10";
-import { resolveAttendanceCourseSemester, publishedScheduleSemesterForDate } from "./attendance_course_term.mjs?owner=20261201-10";
+import { VERSION } from "./version.js?owner=20261201-13";
+import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs?owner=20261201-13";
+import { resolveAttendanceCourseSemester, publishedScheduleSemesterForDate } from "./attendance_course_term.mjs?owner=20261201-13";
 
 /* ========================================
    DOM
@@ -566,6 +567,9 @@ async function loadAttendanceData() {
         取得した最新時間割を再利用。
         */
     scheduleData = personalTimetable?.scheduleData || null;
+    let metadata = document.getElementById("attendanceScheduleMetadata");
+    if (!metadata) { metadata = document.createElement("section"); metadata.id = "attendanceScheduleMetadata"; document.querySelector(".header")?.after(metadata); }
+    renderScheduleMetadata(metadata, scheduleData, userData);
 
     currentAttendanceTerm = resolveCurrentAttendanceTerm(
       userData, systemData, scheduleData,
@@ -1078,6 +1082,8 @@ function mergeRows(rows, preferred) {
 }
 
 function resolveSelectedClass(selections, date, subject, period) {
+  const selectedSlot = getSelectedClassForLecture(selections, { date, subject, period });
+  if (selectedSlot) return selectedSlot;
   const slashDate = date.replaceAll("-", "/");
 
   const keys = [
@@ -2335,7 +2341,7 @@ function buildFutureAttendanceLectures(source, date, scheduleId, selections) {
      */
     if (
       selectedKeys.has(key) ||
-      resolveSelectedClass(selections, date, subject, period) === CLASS_SELECTION_NONE
+      Boolean(resolveSelectedClass(selections, date, subject, period))
     ) {
       continue;
     }
@@ -2609,9 +2615,23 @@ function createSubjectsFromRecords(rows) {
   );
 }
 
+function recordMatchesSelectedClass(record) {
+  const date = normalizeDate(record.date), period = normalizePeriod(record.period);
+  const subject = record.subject || record.subjectKey;
+  const selected = resolveSelectedClass(effectiveClassSelections(userData), date, subject, period);
+  if (!selected) return true;
+  if (selected === CLASS_SELECTION_NONE) return false;
+  const rows = (scheduleData?.allDays || scheduleData?.days || [])
+    .filter(day => day.date === date).flatMap(day => day.schedules || [])
+    .filter(row => normalizeSubjectIdentity(row.subject) === normalizeSubjectIdentity(subject)
+      && normalizePeriod(row.period) === period);
+  const groups = rows.flatMap(row => extractClassGroups(row.classGroup));
+  return !groups.length || groups.includes(selected);
+}
+
 function calculateSubjectAttendance(subject, termRecords) {
   const subjectRecords = termRecords.filter((record) =>
-    doesRecordMatchSubject(record, subject),
+    doesRecordMatchSubject(record, subject) && recordMatchesSelectedClass(record),
   );
 
   const plannedLectures = termLectures.filter((lecture) =>

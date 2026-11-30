@@ -44,9 +44,9 @@ def sync_document(db, source_path):
 
 
 def update_schedule(db):
-    from schedule_parser import extract_schedule
+    from schedule_parser import extract_schedule, merge_schedule_archive
     current = db.document(f"{ROOT}/schedule/ns_yamate").get().to_dict() or {}
-    url = current.get("sourcePdfUrl") or "https://sums.ac.jp/students/html/sums/pdf/syllabus/syllabus_m11.pdf"
+    url = "https://sums.ac.jp/students/html/sums/pdf/syllabus/syllabus_ft01.pdf"
     if urlparse(url).hostname not in {"sums.ac.jp", "www.sums.ac.jp"} or not url.startswith("https://"):
         raise ValueError("Unexpected timetable source")
     response = requests.get(url, timeout=TIMEOUT)
@@ -54,14 +54,17 @@ def update_schedule(db):
     if not response.content.startswith(b"%PDF"):
         raise ValueError("The university timetable response is not a PDF")
     digest = hashlib.sha256(response.content).hexdigest()
-    if current.get("sourcePdfHash") == digest:
+    if current.get("sourcePdfHash") == digest and current.get("parserVersion") == "20261201-13":
         return
     with tempfile.TemporaryDirectory() as temp:
         path = Path(temp) / "schedule.pdf"
         path.write_bytes(response.content)
         parsed = extract_schedule(str(path))
+    if not parsed.get("allDays") or not any(day.get("schedules") for day in parsed["allDays"]):
+        raise ValueError("Empty timetable; existing data is retained")
+    parsed = merge_schedule_archive(current, parsed)
     db.document(f"{ROOT}/schedule/ns_yamate").set({
-        **parsed, "sourcePdfHash": digest, "sourcePdfUrl": url,
+        **parsed, "parserVersion": "20261201-13", "sourcePdfHash": digest, "sourcePdfUrl": url,
         "scheduleFetchedAt": datetime.now(JST).isoformat(), "legacyOwnerScope": OWNER,
     }, merge=True)
 

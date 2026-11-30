@@ -8,8 +8,7 @@ const PERIOD_TIMES = Object.freeze({
 
 function effectiveClassSelections(user = {}) {
   const selections = user.classSelections;
-  if (!selections || typeof selections !== "object") return {};
-  return selections;
+  return { ...(selections && typeof selections === "object" ? selections : {}), __fixedSubjects: { "社会福祉論": "B" } };
 }
 
 function normalizeCourseName(value) {

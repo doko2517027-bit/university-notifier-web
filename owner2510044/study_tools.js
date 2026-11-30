@@ -1,8 +1,8 @@
-import { db, studentNumber } from "./common.js?owner=20261201-10";
+import { db, studentNumber } from "./common.js?owner=20261201-13";
 import {
   doc,
   getDoc,
-} from "./owner_firestore.js?owner=20261201-10";
+} from "./owner_firestore.js?owner=20261201-13";
 
 export function studySearchHtml() {
   return `

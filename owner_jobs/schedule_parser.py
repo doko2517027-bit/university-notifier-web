@@ -632,8 +632,54 @@ def get_day_title(real_today, target_day):
 
     return "次回講義日"
 
+def merge_schedule_archive(previous, incoming):
+    """Keep out-of-range archived days; the latest PDF wins for dates it contains."""
+    merged = dict(incoming)
+    old_days = {day["date"]: day for day in previous.get("allDays", []) if day.get("date")}
+    new_days = {day["date"]: day for day in incoming.get("allDays", []) if day.get("date")}
+    merged["allDays"] = sorted({**old_days, **new_days}.values(), key=lambda day: day["date"])
+    notices = {}
+    for notice in previous.get("changeNotices", []) + incoming.get("changeNotices", []):
+        notices[json.dumps(notice, sort_keys=True, ensure_ascii=False)] = notice
+    merged["changeNotices"] = sorted(notices.values(), key=lambda item: item.get("updatedDate", ""), reverse=True)
+    return merged
+
+
+def timetable_metadata(doc):
+    text = "\n".join(page.get_text() for page in doc)
+    stamps = re.findall(r"(20\d{2})[/-](\d{1,2})[/-](\d{1,2})", doc[0].get_text()[:250])
+    valid = []
+    for year, month, day in stamps:
+        try:
+            valid.append(datetime(int(year), int(month), int(day)))
+        except ValueError:
+            pass
+    latest = max(valid) if valid else None
+    fiscal = re.search(r"(20\d{2})\s*年度", text)
+    now = datetime.now(ZoneInfo("Asia/Tokyo"))
+    reference = latest or now
+    academic_year = int(fiscal.group(1)) if fiscal else reference.year - (reference.month <= 3)
+    notices = []
+    for page in doc:
+        if "時間割表修正履歴" not in page.get_text():
+            continue
+        for table in page.find_tables().tables:
+            for row in table.extract():
+                if len(row) < 12 or not re.search(r"\d+月\d+日", str(row[0] or "")):
+                    continue
+                fields = ["revisedDate", "grade", "department", "changeType", "lectureDate", "weekday", "period", "subject", "building", "room", "teacher", "description"]
+                notice = {key: " ".join(str(value or "").split()) for key, value in zip(fields, row)}
+                match = re.search(r"(\d+)月(\d+)日", notice["revisedDate"])
+                month, day = map(int, match.groups())
+                notice["updatedDate"] = f"{academic_year + (month <= 3):04}-{month:02}-{day:02}"
+                notices.append(notice)
+    return {"academicYear": academic_year, "sourceUpdatedAt": latest.strftime("%Y-%m-%d") if latest else "", "changeNotices": notices}
+
+
 def extract_schedule(pdf_path="data/schedule.pdf"):
     doc = fitz.open(pdf_path)
+
+    metadata = timetable_metadata(doc)
 
     real_today = datetime.now(
         ZoneInfo("Asia/Tokyo")
@@ -682,23 +728,8 @@ def extract_schedule(pdf_path="data/schedule.pdf"):
                 month = int(date_match.group(1))
                 day = int(date_match.group(2))
 
-                year = real_today.year
-
-                target_date = datetime(
-                    year,
-                    month,
-                    day,
-                    tzinfo=ZoneInfo("Asia/Tokyo")
-                )
-
-                # 年末に翌年1月の日程が載るケース
-                if (
-                    real_today.month >= 11
-                    and month <= 2
-                ):
-                    target_date = target_date.replace(
-                        year=year + 1
-                    )
+                year = metadata["academicYear"] + (month <= 3)
+                target_date = datetime(year, month, day, tzinfo=ZoneInfo("Asia/Tokyo"))
 
                 schedule = get_schedule(
                     rows,
@@ -759,6 +790,7 @@ def extract_schedule(pdf_path="data/schedule.pdf"):
 
         return {
             # 個人時間割の日付選択用。PDFに掲載された過去日程も保持する。
+            **metadata,
             "allDays": all_days,
             "days": [],
             "todayTitle": "",
@@ -783,6 +815,7 @@ def extract_schedule(pdf_path="data/schedule.pdf"):
 
     return {
         # 個人時間割の日付選択用。既存のdaysは今日以降のまま維持する。
+        **metadata,
         "allDays": all_days,
         # 新しい全日程データ
         "days": future_days,

@@ -7,7 +7,7 @@ import {
   setupAdminTab,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-10";
+} from "./common.js?owner=20261201-13";
 import {
   collection,
   collectionGroup,
@@ -16,7 +16,7 @@ import {
   getDocs,
   setDoc,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-10";
+} from "./owner_firestore.js?owner=20261201-13";
 import {
   startStudyTimer,
   pauseStudyTimer,
@@ -25,7 +25,7 @@ import {
   getStudyTimerState,
   updateManualStudySession,
   deleteManualStudySession,
-} from "./study_tracking.js?owner=20261201-10";
+} from "./study_tracking.js?owner=20261201-13";
 import {
   formatDuration,
   localDateKey,
@@ -39,7 +39,7 @@ import {
   buildStudyReport,
   sessionsToCsv,
   toMillis,
-} from "./study_analytics_model.mjs?owner=20261201-10";
+} from "./study_analytics_model.mjs?owner=20261201-13";
 
 const byId = (id) => document.getElementById(id);
 const els = Object.fromEntries([

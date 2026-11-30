@@ -1,10 +1,11 @@
-import { db, studentNumber } from "./common.js?owner=20261201-10";
+import { OWNER_FIXED_CLASSES, selectedClassForSlot } from "./class_selection_policy.mjs?v=20261201-13";
+import { db, studentNumber } from "./common.js?owner=20261201-13";
 
 import {
   doc,
   getDoc,
   updateDoc,
-} from "./owner_firestore.js?owner=20261201-10";
+} from "./owner_firestore.js?owner=20261201-13";
 
 export const CLASS_SELECTION_NONE = "__NONE__";
 export const CLASS_SELECTION_RESET_VERSION = "2026-09-29-v4";
@@ -97,7 +98,7 @@ export async function checkClassSelectionRequired(currentUserData = null, schedu
         */
     const unresolved = targets.filter((target) =>
       target.periods.some(
-        (period) => !Object.prototype.hasOwnProperty.call(selections, period.key),
+        (period) => !getSelectedClassForLecture(selections, { subject: target.subject, date: target.date, period: period.period }),
       ),
     );
 
@@ -203,14 +204,14 @@ export function classSelectionOptions(target) {
 }
 
 export function selectionsForClassTarget(target, value) {
-  return Object.fromEntries(
+  return { [`${target.subject}_${target.date}`]: value, ...Object.fromEntries(
     target.periods.map((period) => [
       period.key,
       value !== CLASS_SELECTION_NONE && period.options.includes(value)
         ? value
         : CLASS_SELECTION_NONE,
     ]),
-  );
+  ) };
 }
 
 /* ========================================
@@ -459,7 +460,7 @@ export function applyClassSelections(schedule, selections = {}) {
     const key = createClassSelectionKey(item);
 
     // 未選択の講義は消さず、同じ時限のクラス違いを1件にまとめて表示する。
-    if (!Object.prototype.hasOwnProperty.call(selections, key)) {
+    if (!getSelectedClassForLecture(selections, item)) {
       if (!unresolvedKeys.has(key)) {
         unresolvedKeys.add(key);
         visible.push({
@@ -474,7 +475,7 @@ export function applyClassSelections(schedule, selections = {}) {
       continue;
     }
 
-    const selected = normalizeSelection(selections[key]);
+    const selected = getSelectedClassForLecture(selections, item);
 
     /*
             クラスなし
@@ -496,21 +497,13 @@ export function applyClassSelections(schedule, selections = {}) {
 ======================================== */
 
 export function getSelectedClassForLecture(selections, item) {
-  const key = createClassSelectionKey(item);
-
-  if (!Object.prototype.hasOwnProperty.call(selections || {}, key)) {
-    return "";
-  }
-
-  return normalizeSelection(selections[key]);
+  return selectedClassForSlot(selections, item);
 }
 
 export function effectiveClassSelections(userData = {}) {
   const selections = userData?.classSelections;
-  if (!selections || typeof selections !== "object") return {};
-  // 選択済みの日付は履歴として永久に維持する。移行バージョンが古くても、
-  // 過去日のA/B両方を再表示させない。
-  return selections;
+  return { ...(selections && typeof selections === "object" ? selections : {}),
+    __fixedSubjects: { ...OWNER_FIXED_CLASSES } };
 }
 
 // カレンダー・個人時間割では、保存済みの日付別選択だけを反映する。
@@ -524,9 +517,8 @@ export function filterSelectedClassEntries(entries, selections = {}) {
       ...entry,
       subject: entry.scheduleSubject || entry.subject,
     });
-    if (!Object.prototype.hasOwnProperty.call(selections, key)) return true;
-
-    const selected = normalizeSelection(selections[key]);
+    const selected = getSelectedClassForLecture(selections, entry);
+    if (!selected) return true;
     return selected !== CLASS_SELECTION_NONE && groups.includes(selected);
   });
 }

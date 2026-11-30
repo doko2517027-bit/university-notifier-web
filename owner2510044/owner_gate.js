@@ -2,7 +2,7 @@ import { auth, authPersistenceReady } from "../auth_core.js?v=20261107-1";
 const entry = document.querySelector("script[data-owner-entry]")?.dataset.ownerEntry;
 try {
   const entryUrl = new URL(entry, location.href);
-  entryUrl.searchParams.set("ownerRelease", "20261201-10");
+  entryUrl.searchParams.set("ownerRelease", "20261201-13");
   // Remove retired navigation left in stale DOM and this account's invitation display cache.
   document.querySelectorAll('a[href="matetalk.html"], #mateTalkNavBadge').forEach(node => node.remove());
   if (localStorage.getItem("theme") !== "dark") localStorage.setItem("theme", "light");

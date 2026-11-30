@@ -10,6 +10,7 @@
       if (localStorage.getItem("theme") === "dark")
         document.documentElement.classList.add("dark");
     </script>
+      <link rel="stylesheet" href="owner_theme.css?v=20261201-13" />
   </head>
   <body class="page-loading">
     <div class="top-buttons">
@@ -30,6 +31,8 @@
       <b id="timetableCourseCount">大学時間割を確認中...</b>
       <p>通常講義は履修登録済みの科目だけを表示します。ガイダンスなどの共通予定は全員に表示します。</p>
     </div>
+    <section id="timetableMetadata"></section>
+    <div class="card setting-card"><label for="timetableDate">表示する日付（過去分も選べます）</label><select id="timetableDate"></select></div>
     <div id="personalTimetableList">
       <div class="card setting-card">時間割を作成中...</div>
     </div>
@@ -38,6 +41,6 @@
       ><a href="assignments.html">📚<br /><span>課題</span></a
       >
     </nav>
-    <script type="module" src="owner_gate.js?v=10" data-owner-entry="personal_timetable.js?v=20261016-1"></script>
+    <script type="module" src="owner_gate.js?v=13" data-owner-entry="personal_timetable.js?v=20261016-1"></script>
   </body>
 </html>

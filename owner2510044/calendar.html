@@ -10,6 +10,7 @@
       if (localStorage.getItem("loggedIn") !== "true") location.replace("login.html");
       if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark");
     </script>
+      <link rel="stylesheet" href="owner_theme.css?v=20261201-13" />
   </head>
   <body class="page-loading calendar-body">
     <div class="top-buttons">
@@ -96,6 +97,6 @@
       <a href="news.html"><span class="nav-icon-wrap"><span class="nav-icon">📢</span><span id="newsNavBadge" class="nav-notification-badge" hidden>0</span></span><span>お知らせ</span></a>
       <a id="settingsTab" href="settings.html"><span class="nav-icon-wrap"><span class="nav-icon">⚙️</span></span><span>設定</span></a>
     </nav>
-    <script type="module" src="owner_gate.js?v=10" data-owner-entry="calendar.js?v=20261016-1"></script>
+    <script type="module" src="owner_gate.js?v=13" data-owner-entry="calendar.js?v=20261016-1"></script>
   </body>
 </html>

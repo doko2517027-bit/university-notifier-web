@@ -1838,6 +1838,10 @@ function normalizeClassSelection(value) {
 }
 
 function resolveClassSelection(selections, subject, date, period) {
+  const fixed = selections?.__fixedSubjects?.[String(subject || "").normalize("NFKC").replace(/\s+/g, "")];
+  if (fixed) return normalizeClassSelection(fixed);
+  const daily = selections?.[`${subject}_${date}`];
+  if (daily) return normalizeClassSelection(daily);
   const periodNumber = normalizePeriodNumber(period);
 
   /*
