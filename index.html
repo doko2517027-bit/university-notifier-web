@@ -462,7 +462,7 @@
 
                 // 既存のログイン処理を読み込む
                 await import(
-                    "./login.js?v=20261107-1"
+                    "./login.js?v=20261201-1"
                 );
 
             } catch (error) {
@@ -498,7 +498,8 @@
                 await auth.authStateReady();
                 if (!auth.currentUser) return false;
                 window.CareMateLoading?.show("ログイン状態を復元しています…");
-                location.replace("home.html");
+                const token = await auth.currentUser.getIdTokenResult();
+                location.replace(token.claims.studentNumber === "2510044" ? "legacy_home.html" : "home.html");
                 return true;
             } catch (error) {
                 console.warn("ログイン状態を復元できませんでした:", error?.code || error?.name || "unknown");
