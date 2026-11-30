@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="stylesheet" href="caremate_shell.css?v=20261020-2">
+  <title>出席記録 | CareMate</title>
+</head>
+<body class="caremate-renewed">
+  <main class="cm-main">
+    <a href="home.html" class="cm-button">ホームへ戻る</a><header class="cm-header"><div><span class="cm-brand">CareMate</span><h1 class="cm-title">出席記録</h1></div></header>
+    <p class="cm-subtitle">自動判定や当日の出席通知はありません。授業ごとの結果を自分で記録します。</p>
+    <section class="cm-panel">
+      <h2>記録する</h2>
+      <form id="attendanceForm">
+        <label class="cm-field">日付<input id="attendanceDate" type="date" required></label>
+        <label class="cm-field">科目名<input id="attendanceSubject" type="text" maxlength="120" list="subjectSuggestions" required></label>
+        <datalist id="subjectSuggestions"></datalist>
+        <label class="cm-field">時限<select id="attendancePeriod"><option value="0">時限なし</option><option value="1">1限</option><option value="2">2限</option><option value="3">3限</option><option value="4">4限</option><option value="5">5限</option></select></label>
+        <label class="cm-field">出席状態<select id="attendanceStatus"><option value="present">出席</option><option value="late">遅刻</option><option value="early_leave">早退</option><option value="absent">欠席</option></select></label>
+        <button class="cm-button cm-button-primary" type="submit">記録を保存</button>
+      </form>
+      <p id="attendanceSaveStatus" class="cm-status" role="status"></p>
+    </section>
+    <section class="cm-panel"><h2>出席状況</h2><p class="cm-subtitle">遅刻と早退は合計3回で欠席1回として換算します。</p><div id="attendanceSummary" class="cm-list">読み込み中…</div></section>
+    <section class="cm-panel"><h2>記録一覧</h2><div id="attendanceList" class="cm-list">読み込み中…</div></section>
+  </main>
+  <nav class="cm-nav" aria-label="メインメニュー"><a href="app.html">テスト</a><a href="attendance.html" aria-current="page">出席</a><a href="admin.html" data-role-tab="admin" hidden>管理</a><a href="settings.html" data-role-tab="member" hidden>設定</a><a href="assignments.html">課題</a></nav>
+  <script type="module" src="page_bootstrap.js?v=20261107-1" data-care-page data-entry="./attendance.js?v=20261201-1"></script>
+</body>
+</html>

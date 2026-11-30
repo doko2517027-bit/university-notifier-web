@@ -220,6 +220,46 @@ function requireManageableAccount(actorNumber, targetNumber, access) {
 }
 
 // A claim in an old token is not sufficient: check the current allow-list.
+async function requireLegacyOwner(request) {
+  const number = authenticatedStudentNumber(request);
+  if (number !== "2510044") throw new HttpsError("permission-denied", "この画面は利用できません。");
+  await requireApprovedStudent(number);
+  return number;
+}
+exports.getLegacyCareMate = onCall(CALL_OPTIONS, async request => {
+  const number = await requireLegacyOwner(request);
+  if (request.data?.view === "attendance") {
+    const rows = await db.collection("users").doc(number).collection("attendanceRecords").get();
+    return { records: rows.docs.map(row => {
+      const value = row.data();
+      return { ...value, id: row.id, editedAt: value.editedAt?.toDate?.().toISOString() || null,
+        updatedAt: value.updatedAt?.toDate?.().toISOString() || null };
+    }) };
+  }
+  const schedule = await db.doc("schedule/ns_yamate").get();
+  return { schedule: schedule.data() || {} };
+});
+exports.saveLegacyAttendance = onCall(CALL_OPTIONS, async request => {
+  const number = await requireLegacyOwner(request);
+  const { date, subject, period, status } = request.data || {};
+  const labels = { present: "出席", late: "遅刻", early_leave: "早退", absent: "欠席" };
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    || typeof subject !== "string" || !subject.trim() || subject.length > 120
+    || !Number.isInteger(period) || period < 0 || period > 9 || !Object.hasOwn(labels, status)) {
+    throw new HttpsError("invalid-argument", "入力内容を確認してください。");
+  }
+  const entries = db.collection("users").doc(number).collection("attendanceRecords");
+  const existing = await entries.where("date", "==", date).get();
+  const match = existing.docs.find(row => row.data().subject === subject && Number(row.data().period || 0) === period);
+  const id = match?.id || crypto.createHash("sha256").update(date + "|" + period + "|" + subject).digest("hex");
+  await entries.doc(id).set({
+    date, subject: subject.trim(), period, status, editedStatus: status, manualEdited: true,
+    statusLabel: labels[status], statusFinalized: true, editedBy: number,
+    editedAt: FieldValue.serverTimestamp(), editReason: "本人入力",
+  }, { merge: true });
+  return { saved: true };
+});
+
 exports.checkCareMateAccess = onCall(CALL_OPTIONS, async (request) => {
   const studentNumber = authenticatedStudentNumber(request);
   const { role } = await requireApprovedStudent(studentNumber);

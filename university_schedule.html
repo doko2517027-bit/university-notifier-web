@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>講義スケジュール | CareMate</title>
+<script src="page_status.js?v=20261029-1"></script><script src="ui_preferences.js?v=20261028-3"></script>
+<link rel="stylesheet" href="caremate_shell.css?v=20261107-2">
+</head>
+<body class="caremate-renewed"><main class="cm-main">
+<a class="cm-button" href="home.html">ホームへ戻る</a>
+<header class="cm-header"><h1 class="cm-title">講義スケジュール・時間割</h1></header>
+<section class="cm-panel"><p class="cm-subtitle">保存済みの大学時間割です。表示される日付を確認してください。</p>
+<label class="cm-field">日付<select id="scheduleDate"></select></label>
+<label class="cm-field">科目・教室を検索<input id="scheduleSearch" type="search" placeholder="検索"></label>
+<p id="scheduleStatus" role="status"></p></section><div id="scheduleList" class="cm-list"></div>
+</main><nav class="cm-nav"></nav>
+<script type="module" src="page_bootstrap.js?v=20261107-1" data-care-page data-entry="./university_schedule.js?v=20261201-1"></script>
+</body></html>
