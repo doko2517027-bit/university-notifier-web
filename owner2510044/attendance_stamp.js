@@ -1,3 +1,4 @@
+import { attendanceSaveErrorMessage } from "./attendance_save_error.mjs?v=20261201-21";
 /* ========================================
    CareMate 出席打刻保存処理
 ======================================== */
@@ -509,7 +510,7 @@ export async function stampAttendanceStart({
     return createFailureResult({
       code: "start_stamp_failed",
 
-      message: "開始打刻を保存できませんでした。",
+      message: attendanceSaveErrorMessage(error),
 
       error,
     });
@@ -745,7 +746,7 @@ export async function stampAttendanceEnd({
     return createFailureResult({
       code: "end_stamp_failed",
 
-      message: "終了打刻を保存できませんでした。",
+      message: attendanceSaveErrorMessage(error),
 
       error,
     });
@@ -933,7 +934,7 @@ export async function markAttendanceAbsent({
     return createFailureResult({
       code: "absence_failed",
 
-      message: "欠席を保存できませんでした。",
+      message: attendanceSaveErrorMessage(error),
 
       error,
     });

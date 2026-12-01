@@ -27,7 +27,7 @@ import {
   stampAttendanceEnd,
   stampAttendanceEarlyLeave,
   markAttendanceAbsent,
-} from "./attendance_stamp.js?owner=20261201-18";
+} from "./attendance_stamp.js?owner=20261201-21";
 
 /* ========================================
    URL

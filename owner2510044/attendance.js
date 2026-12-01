@@ -1,3 +1,4 @@
+import { attendanceSaveErrorMessage } from "./attendance_save_error.mjs?v=20261201-21";
 import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
 import { ownerReadErrorMessage } from "./owner_read_policy.mjs?v=20261201-10";
 import { resetOwnerReadBackoff } from "./owner_firestore.js?owner=20261201-18";
@@ -45,7 +46,7 @@ import {
   stampAttendanceEnd,
   stampAttendanceEarlyLeave,
   markAttendanceAbsent,
-} from "./attendance_stamp.js?owner=20261201-18";
+} from "./attendance_stamp.js?owner=20261201-21";
 
 import { VERSION } from "./version.js?owner=20261201-18";
 import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs?owner=20261201-18";
@@ -3847,7 +3848,7 @@ async function executeAction() {
     closeConfirmation();
 
     showResult(false, {
-      message: "打刻を保存できませんでした。",
+      message: attendanceSaveErrorMessage(error),
     });
   } finally {
     el.confirmButton.disabled = false;
@@ -4365,7 +4366,7 @@ async function executeAttendanceEdit() {
     console.error("出席記録編集エラー:", error);
 
     if (el.editError) {
-      el.editError.textContent = "出席記録を保存できませんでした。";
+      el.editError.textContent = attendanceSaveErrorMessage(error);
 
       el.editError.hidden = false;
     }
