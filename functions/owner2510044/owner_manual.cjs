@@ -93,4 +93,4 @@ function createOwnerManual({db,FieldValue,HttpsError,manabaRef}) {
  }
  return {verify,refresh};
 }
-module.exports={createOwnerManual,parseAssignments,safeUrl,manabaSession};
+module.exports={createOwnerManual,parseAssignments,safeUrl,manabaSession,session,attrs};

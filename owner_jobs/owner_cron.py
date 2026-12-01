@@ -60,6 +60,8 @@ def update_schedule(db):
         raise ValueError("The university timetable response is not a PDF")
     digest = hashlib.sha256(response.content).hexdigest()
     if current.get("sourcePdfHash") == digest and current.get("parserVersion") == "20261201-13":
+        from owner_schedule_notify import notify_schedule_changes
+        notify_schedule_changes(db, {}, current)
         return
     with tempfile.TemporaryDirectory() as temp:
         path = Path(temp) / "schedule.pdf"
@@ -72,6 +74,8 @@ def update_schedule(db):
         **parsed, "parserVersion": "20261201-13", "sourcePdfHash": digest, "sourcePdfUrl": url,
         "scheduleFetchedAt": datetime.now(JST).isoformat(), "legacyOwnerScope": OWNER,
     }, merge=True)
+    from owner_schedule_notify import notify_schedule_changes
+    notify_schedule_changes(db, current, parsed)
 
 
 def sync_course_news(db):
@@ -101,7 +105,10 @@ def run_notifications():
         json={"data": payload}, timeout=(8, 65),
     )
     result.raise_for_status()
-    if not all(row["success"] for row in result.json().get("data", {}).get("results", [])):
+    results = result.json().get("data", {}).get("results", [])
+    for row in results:
+        print("Owner notification job: " + str(row.get("name")) + " / " + ("success" if row.get("success") else str(row.get("code", "failed"))), flush=True)
+    if not results or not all(row["success"] for row in results):
         raise RuntimeError("Some restored notification jobs failed")
 
 

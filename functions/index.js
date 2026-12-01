@@ -1417,13 +1417,13 @@ exports.runLegacyCareMateNotifications = onCall(CALL_OPTIONS, async request => {
   }
   const legacy = require("./owner2510044/index.js");
   const results = [];
-  for (const name of ["sendCalendarReminders", "sendAttendanceNotifications"]) {
+  for (const name of ["sendCalendarReminders", "sendAttendanceNotifications", "checkOwnerActiveMail"]) {
     try {
       await legacy[name].run({ scheduleTime: new Date().toISOString() });
       results.push({ name, success: true });
     } catch (error) {
       console.warn("Owner periodic task failed", name, error.code || error.name);
-      results.push({ name, success: false });
+      results.push({ name, success: false, code: String(/^mail-[a-z-]+$/.test(error.message || "") ? error.message : error.code || error.name).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) });
     }
   }
   await db.doc("legacyCareMate/2510044/system/periodicHealth").set({

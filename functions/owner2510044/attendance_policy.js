@@ -29,11 +29,12 @@ function normalizeGrade(value) {
 }
 
 function attendanceNotificationType(nowMinutes, startMinutes, endMinutes) {
-  // 毎分ジョブの起動が少し遅れても、講義開始・終了前に届ける。
-  if (nowMinutes >= startMinutes - 10 && nowMinutes < startMinutes - 5) {
+  // The owner runner executes every 30 minutes. Dispatch once in the
+  // corresponding 30-minute window; never replay previous-day notifications.
+  if (nowMinutes >= startMinutes - 10 && nowMinutes < startMinutes + 20) {
     return "arrival";
   }
-  if (nowMinutes >= endMinutes - 5 && nowMinutes < endMinutes) {
+  if (nowMinutes >= endMinutes - 5 && nowMinutes < endMinutes + 25) {
     return "departure";
   }
   return "";

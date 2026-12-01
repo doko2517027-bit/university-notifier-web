@@ -17,10 +17,10 @@
   <button id="entryThemeToggle" class="icon-button entry-theme-toggle" type="button" aria-label="配色を切り替える">☾</button>
   <main id="authScreen" class="auth-screen">
     <section class="auth-brand">
-      <img class="brand-logo" src="assets/legacy-entry-icon.png" alt="CareMate">
-      <p class="eyebrow">UNIVERSITY LIFE</p>
-      <h1>CareMate</h1>
-      <p>時間割・出席・課題をまとめて確認</p>
+      <img class="brand-logo" src="assets/legacy-entry-icon.png" alt="CMU">
+      <p class="eyebrow">UNIVERSITY STUDY</p>
+      <h1>CareMateUniv</h1>
+      <p>テスト対策だけに集中できる学習アプリ</p>
     </section>
     <section class="auth-card">
       <div class="segmented" role="tablist">
@@ -35,23 +35,24 @@
         </label>
         <label>パスワード<input id="loginPassword" type="password" autocomplete="current-password" required maxlength="128"></label>
         <button class="primary-button" type="submit">ログイン</button>
-        <p class="hint">学籍番号とCareMateのパスワードを入力してください。</p>
+        <p class="hint">3時間操作がないと自動でログアウトします。</p>
         <button id="forgotPassword" class="text-button" type="button">パスワードを忘れた</button>
       </form>
 
       <form id="registerForm" class="form-stack" hidden>
         <h2>新規登録</h2>
-        <p id="registerHint" class="hint">登録情報を入力してください。</p>
+        <p id="registerHint" class="hint">大学メールへ本人確認メールを送信します。メールアドレスは学籍番号から自動設定されます。</p>
         <label>学籍番号<input id="registerStudentNumber" inputmode="numeric" pattern="[0-9]{7}" maxlength="7" required></label>
         <label><span id="registerPasswordLabel">パスワード</span><input id="registerPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
         <label>パスワード再入力<input id="registerPasswordConfirm" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
-        <button id="registerSubmit" class="primary-button" type="submit">新規登録</button>
+        <button id="registerSubmit" class="primary-button" type="submit">確認メールを送信</button>
         <button id="toggleAdminRegistration" class="text-button" type="button">問題作成者・管理者として登録する</button>
       </form>
       <p id="authStatus" class="status" role="status"></p>
     </section>
   </main>
+
   <noscript>ログインするにはJavaScriptを有効にしてください。</noscript>
-  <script type="module" src="legacy_entry.js?v=20261201-2"></script>
+  <script type="module" src="legacy_entry.js?v=20261201-23"></script>
 </body>
 </html>

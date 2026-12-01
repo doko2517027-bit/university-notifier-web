@@ -31,7 +31,17 @@ def send_push_to_user(user_doc, title, body, url=""):
     if os.getenv("OWNER_SUPPRESS_NOTIFICATIONS") == "1":
         return []
     """Send to every registered device, falling back to the old user field."""
-    device_docs = list(user_doc.reference.collection("pushSubscriptions").stream())
+    if str(user_doc.id) != "2510044":
+        raise ValueError("Owner-only notification target")
+    # Keep newly registered owner devices reachable after the isolated restore.
+    owner_ref = user_doc.reference._client.document("legacyCareMate/2510044/users/2510044")
+    refs = [user_doc.reference]
+    if owner_ref.path != user_doc.reference.path:
+        refs.append(owner_ref)
+    device_docs = [row for ref in refs for row in ref.collection("pushSubscriptions").stream()]
+    base = "https://doko2517027-bit.github.io/university-notifier-web/"
+    if url.startswith(base) and not url.startswith(base + "owner2510044/"):
+        url = base + "owner2510044/" + url[len(base):]
     targets = [
         (device.id, device.to_dict(), device.reference)
         for device in device_docs
@@ -48,9 +58,13 @@ def send_push_to_user(user_doc, title, body, url=""):
             seen_endpoints.add(endpoint)
 
     results = []
+    delivered_endpoints = set()
     for device_id, subscription, reference in targets:
+        if subscription["endpoint"] in delivered_endpoints:
+            continue
         try:
             send_push(subscription, title, body, url)
+            delivered_endpoints.add(subscription["endpoint"])
             results.append({"deviceId": device_id, "result": "sent"})
         except Exception as error:
             response = getattr(error, "response", None)

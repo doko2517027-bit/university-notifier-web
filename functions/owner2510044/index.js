@@ -2880,3 +2880,6 @@ exports.notifyQuestionAnswerReport = onDocumentCreated(
 // ======================
 // CareMate お知らせの即時通知
 // ======================
+
+// Invoked only by the protected owner notification runner.
+exports.checkOwnerActiveMail = {run: () => require("./owner_mail.cjs").checkOwnerMail({db,FieldValue,sendToUserDevices})};

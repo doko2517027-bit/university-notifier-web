@@ -1,5 +1,5 @@
 import { newsDatePresentation } from "./news_date_policy.mjs?v=20261201-15";
-import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
+import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-23";
 import {
   db,
   studentNumber,
@@ -688,6 +688,6 @@ if (requestedNewsType && requestedNewsId) {
 
 async function loadScheduleNotices() {
  const section = document.getElementById("newsScheduleMetadata");
- try { const snapshot = await getDoc(doc(db, "schedule", "ns_yamate")); if (snapshot.exists()) renderScheduleMetadata(section, snapshot.data(), { grade: localStorage.getItem("grade") }); }
+ try { const snapshot = await getDoc(doc(db, "schedule", "ns_yamate")); if (snapshot.exists()) renderScheduleMetadata(section, snapshot.data(), { grade: localStorage.getItem("grade") }, { individual: true }); }
  catch { if(section) section.textContent = "大学時間割の更新情報を読み込めませんでした。時間をおいて再読み込みしてください。"; }
 }

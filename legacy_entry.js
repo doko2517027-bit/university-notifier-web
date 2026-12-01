@@ -54,4 +54,4 @@ void (async()=>{
   }
 })().catch(()=>message('通信状態を確認してログインしてください。'));
 void warmCareMateBackend().catch(()=>{});
-if('serviceWorker' in navigator)void navigator.serviceWorker.register('sw.js?v=20261201-entry1').catch(()=>{});
+if('serviceWorker' in navigator)void navigator.serviceWorker.register('sw.js?v=20261201-entry23').catch(()=>{});

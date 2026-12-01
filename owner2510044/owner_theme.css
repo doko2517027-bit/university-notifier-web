@@ -16,3 +16,7 @@ html.dark [style*="background:white" i],html.dark [style*="background: white" i]
 #timetableDate{width:100%;min-height:46px;margin-top:10px;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text)}
 html.dark .schedule-metadata a{color:#8de2d6}
 @media(max-width:560px){.schedule-metadata{padding:16px}.schedule-change-list{max-height:300px}}
+
+/* University changes are individual readable cards, never a shared course panel. */
+.schedule-change-individual{max-height:none;overflow:visible;padding-right:0}
+.schedule-change-notices>summary{display:block;font-weight:700;margin:12px 0}
