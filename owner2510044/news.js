@@ -48,6 +48,8 @@ const courseNewsBadge = document.getElementById("courseNewsBadge");
 const markAllReadButton = document.getElementById("markAllReadButton");
 
 let readNewsIds = new Set();
+let courseLoadedDocs = [];
+let coursePageState = null;
 const newsDetailMap = new Map();
 
 function showNewsDetail(type, newsId) {
@@ -566,8 +568,6 @@ function formatCourseNewsDate(value) {
   return formatDateTime(new Date(timestamp));
 }
 
-let courseLoadedDocs = [];
-let coursePageState = null;
 async function loadCourseNews(loadMore = false) {
   if (!studentNumber) return;
   const initialPage = loadMore ? Math.floor(courseLoadedDocs.length / 5) : 0;

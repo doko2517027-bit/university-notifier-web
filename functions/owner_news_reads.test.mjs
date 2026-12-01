@@ -43,3 +43,9 @@ test('unavailable optimization metadata does not prevent an ordinary legacy read
  const {ctx,calls}=store({metadataError:{code:'resource-exhausted'},cached:false});
  const page=await ctx.loadOwnerCourseNewsPage();assert.equal(page.docs.length,15);assert.equal(calls.queries,1);
 });
+
+test('news list state is initialized before the initial page load',()=>{
+ const source=fs.readFileSync(new URL('../owner2510044/news.js',import.meta.url),'utf8');
+ assert.ok(source.indexOf('let coursePageState = null;') < source.indexOf('await initializePage('));
+ assert.ok(source.indexOf('let courseLoadedDocs = [];') < source.indexOf('await initializePage('));
+});
