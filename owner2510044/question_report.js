@@ -4,7 +4,7 @@ import {
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 
-import { db, studentNumber } from "./common.js?owner=20261201-13";
+import { db, studentNumber } from "./common.js?owner=20261201-16";
 
 export async function reportWrongAnswer(button, details) {
   const confirmed = window.confirm(

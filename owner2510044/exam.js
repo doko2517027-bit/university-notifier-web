@@ -6,7 +6,7 @@ import {
   isAdmin,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-13";
+} from "./common.js?owner=20261201-16";
 
 import {
   doc,
@@ -15,8 +15,8 @@ import {
   getDocs,
   query,
   where,
-} from "./owner_firestore.js?owner=20261201-13";
-import { isSubjectInMode, getModeCategories, groupCatalogItems } from "./exam_catalog.mjs?owner=20261201-13";
+} from "./owner_firestore.js?owner=20261201-16";
+import { isSubjectInMode, getModeCategories, groupCatalogItems } from "./exam_catalog.mjs?owner=20261201-16";
 
 /* ========================================
    HTML要素

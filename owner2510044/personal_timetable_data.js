@@ -1,14 +1,14 @@
-import { db, studentNumber } from "./common.js?owner=20261201-13";
+import { db, studentNumber } from "./common.js?owner=20261201-16";
 import {
   collection,
   doc,
   getDoc,
   getDocs,
-} from "./owner_firestore.js?owner=20261201-13";
-import { PERIOD_TIMES } from "./attendance_policy.js?owner=20261201-13";
-import { normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-13";
-import { isCommonScheduleEvent } from "./schedule_event_policy.mjs?owner=20261201-13";
-export { isCommonScheduleEvent } from "./schedule_event_policy.mjs?owner=20261201-13";
+} from "./owner_firestore.js?owner=20261201-16";
+import { PERIOD_TIMES } from "./attendance_policy.js?owner=20261201-16";
+import { normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-16";
+import { isCommonScheduleEvent } from "./schedule_event_policy.mjs?owner=20261201-16";
+export { isCommonScheduleEvent } from "./schedule_event_policy.mjs?owner=20261201-16";
 
 export function normalizeCourseName(value) {
   const normalized = String(value || "")

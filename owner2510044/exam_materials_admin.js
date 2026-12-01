@@ -5,7 +5,7 @@ import {
   initializePage,
   loadProfileImage,
   isAdmin,
-} from "./common.js?owner=20261201-13";
+} from "./common.js?owner=20261201-16";
 
 import {
   doc,
@@ -17,7 +17,7 @@ import {
   query,
   orderBy,
   setDoc,
-} from "./owner_firestore.js?owner=20261201-13";
+} from "./owner_firestore.js?owner=20261201-16";
 
 const AI_SERVER = "https://caremate-ai-server.onrender.com";
 

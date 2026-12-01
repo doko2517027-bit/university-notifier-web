@@ -19,16 +19,17 @@ import {
   decryptData,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
+  loadOwnerCourseNewsPage,
   studentAcademicContext,
-} from "./common.js?owner=20261201-13";
+} from "./common.js?owner=20261201-16";
 
-import { httpsCallable } from "./owner_functions.js?owner=20261201-13";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-16";
 
 import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   isCommonScheduleEvent,
-} from "./personal_timetable_data.js?owner=20261201-13";
+} from "./personal_timetable_data.js?owner=20261201-16";
 
 import {
   setupClassSelection,
@@ -36,11 +37,11 @@ import {
   setClassSelectionSchedule,
   applyClassSelections,
   effectiveClassSelections,
-} from "./class_selection.js?owner=20261201-13";
-import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-13";
-import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-13";
-import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261201-13";
-import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261201-13";
+} from "./class_selection.js?owner=20261201-16";
+import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-16";
+import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-16";
+import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261201-16";
+import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261201-16";
 
 import {
   doc,
@@ -58,15 +59,15 @@ import {
   limit,
   writeBatch,
   arrayUnion,
-} from "./owner_firestore.js?owner=20261201-13";
+} from "./owner_firestore.js?owner=20261201-16";
 
 import {
   getIdTokenResult,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
-import { VERSION } from "./version.js?owner=20261201-13";
-import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-13";
+import { VERSION } from "./version.js?owner=20261201-16";
+import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-16";
 
 document.getElementById("version").textContent = `Version ${VERSION}`;
 
@@ -1341,28 +1342,9 @@ function formatCourseNewsDate(value) {
 }
 
 async function loadHomeCourseNews() {
-  const q = query(
-    collection(db, "courseNews", studentNumber, "news"),
-    orderBy("createdAt", "desc"),
-  );
-
-  const snapshot = await getDocs(q);
-
-  if (snapshot.empty) {
-    homeCourseNews.innerHTML = "コースニュースはありません。";
-
-    return;
-  }
-
-  const notices = snapshot.docs.map((newsDoc) => newsDoc.data());
-
-  notices.sort((a, b) => {
-    const dateA = parseCourseNewsDate(a.posted);
-
-    const dateB = parseCourseNewsDate(b.posted);
-
-    return dateB - dateA;
-  });
+  const page = await loadOwnerCourseNewsPage({pageSize: 3});
+  if (!page.docs.length) { homeCourseNews.textContent = "コースニュースはありません。"; return; }
+  const notices = page.docs.map(row => row.data());
 
   const courseNewsHtml = notices
     .slice(0, 3)

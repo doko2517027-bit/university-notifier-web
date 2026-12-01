@@ -10,7 +10,11 @@ import {
   setupAdminTab,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-13";
+  loadOwnerReadNewsIds,
+  saveOwnerNewsRead,
+  loadOwnerCourseNewsPage,
+  loadOwnerNewsCatalog,
+} from "./common.js?owner=20261201-16";
 
 import {
   doc,
@@ -22,9 +26,9 @@ import {
   getDocs,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-13";
-import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-13";
-import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-13";
+} from "./owner_firestore.js?owner=20261201-16";
+import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-16";
+import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-16";
 function escapeNewsText(value) {
   return String(value || "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -73,7 +77,7 @@ function rememberNewsNotice(type, notice) {
   newsDetailMap.set(`${type}_${notice.id}`, notice);
 }
 
-function setupNewsPagination(container) {
+function setupNewsPagination(container, initialPage = 0) {
   const cards = [...container.querySelectorAll(".news-readable-card")];
   const pageSize = 5;
   if (cards.length <= pageSize) return;
@@ -81,7 +85,7 @@ function setupNewsPagination(container) {
   const pager = document.createElement("nav");
   pager.className = "news-pagination assignment-pager";
   pager.setAttribute("aria-label", "お知らせのページ");
-  let page = 0;
+  let page = initialPage;
   const render = () => {
     cards.forEach((card, index) => {
       card.hidden = Math.floor(index / pageSize) !== page;
@@ -110,11 +114,7 @@ async function loadReadNewsIds() {
   }
 
   try {
-    const snapshot = await getDocs(
-      collection(db, "users", studentNumber, "readNews"),
-    );
-
-    readNewsIds = new Set(snapshot.docs.map((readDoc) => readDoc.id));
+    readNewsIds = await loadOwnerReadNewsIds();
   } catch (error) {
     console.error("お知らせ既読情報取得エラー:", error);
 
@@ -134,12 +134,7 @@ async function markNewsAsRead(type, originalNewsId) {
   }
 
   try {
-    await setDoc(doc(db, "users", studentNumber, "readNews", readId), {
-      type,
-      newsId: originalNewsId,
-      studentNumber,
-      readAt: serverTimestamp(),
-    });
+    await saveOwnerNewsRead(type, originalNewsId);
 
     readNewsIds.add(readId);
 
@@ -203,13 +198,8 @@ async function markCurrentTabAllAsRead() {
       targetContainer = courseNews;
       targetBadge = courseNewsBadge;
 
-      const snapshot = await getDocs(
-        collection(db, "courseNews", studentNumber, "news"),
-      );
-
-      newsIds = snapshot.docs
-        .map((newsDoc) => newsDoc.id)
-        .filter((newsId) => !readNewsIds.has(`course_${newsId}`));
+      const catalog = await loadOwnerNewsCatalog();
+      newsIds = catalog.ids.filter(newsId => !readNewsIds.has(`course_${newsId}`));
     }
 
     if (newsIds.length === 0) {
@@ -576,38 +566,25 @@ function formatCourseNewsDate(value) {
   return formatDateTime(new Date(timestamp));
 }
 
-async function loadCourseNews() {
-  if (!studentNumber) {
-    courseNews.innerHTML = "コースニュースはありません。";
-
-    setNewsTabBadge(courseNewsBadge, 0);
-
+let courseLoadedDocs = [];
+let coursePageState = null;
+async function loadCourseNews(loadMore = false) {
+  if (!studentNumber) return;
+  const initialPage = loadMore ? Math.floor(courseLoadedDocs.length / 5) : 0;
+  try {
+    coursePageState = await loadOwnerCourseNewsPage({
+      cursor: loadMore ? coursePageState?.cursor : null,
+      catalog: loadMore ? coursePageState?.catalog : null,
+      pageSize: 15,
+    });
+    courseLoadedDocs = loadMore ? [...courseLoadedDocs, ...coursePageState.docs] : coursePageState.docs;
+  } catch {
+    if (!loadMore) courseNews.textContent = "お知らせを読み込めませんでした。時間をおいて再読み込みしてください。";
+    else { const button = document.getElementById("loadMoreCourseNews"); if(button) {button.disabled = false; button.textContent = "再試行：過去のお知らせを表示";} }
     return;
   }
-
-  const q = query(
-    collection(db, "courseNews", studentNumber, "news"),
-    orderBy("createdAt", "desc"),
-  );
-
-  const snapshot = await getDocs(q);
-
-  if (snapshot.empty) {
-    courseNews.innerHTML = "コースニュースはありません。";
-
-    setNewsTabBadge(courseNewsBadge, 0);
-
-    return;
-  }
-
-  const notices = snapshot.docs
-    .map((newsDoc) => ({
-      id: newsDoc.id,
-      ...newsDoc.data(),
-    }))
-    .sort(
-      (a, b) => newsDatePresentation(b).timestamp - newsDatePresentation(a).timestamp,
-    );
+  if (!courseLoadedDocs.length) { courseNews.textContent = "コースニュースはありません。"; setNewsTabBadge(courseNewsBadge, 0); return; }
+  const notices = courseLoadedDocs.map(row => ({id: row.id, ...row.data()}));
 
   let unreadCount = 0;
 
@@ -661,9 +638,16 @@ async function loadCourseNews() {
     .join("");
 
   courseNews.innerHTML = html;
-  setupNewsPagination(courseNews);
+  setupNewsPagination(courseNews, initialPage);
+  if (coursePageState.hasMore) {
+    const button = document.createElement("button"); button.id = "loadMoreCourseNews"; button.className = "btn";
+    button.textContent = "過去のお知らせをさらに表示";
+    button.onclick = () => { button.disabled = true; button.textContent = "読み込み中…"; void loadCourseNews(true); };
+    courseNews.append(button);
+  }
+  const allUnread = coursePageState.catalog.ids.filter(id => !readNewsIds.has(`course_${id}`)).length;
+  setNewsTabBadge(courseNewsBadge, allUnread);
 
-  setNewsTabBadge(courseNewsBadge, unreadCount);
 }
 
 document.getElementById("profileButton").onclick = () => {
@@ -686,7 +670,14 @@ const requestedNewsId = params.get("courseNews") || params.get("universityNews")
 if (requestedNewsType && requestedNewsId) {
   const tab = requestedNewsType === "course" ? courseTab : universityTab;
   tab?.click();
-  setTimeout(() => showNewsDetail(requestedNewsType, requestedNewsId), 500);
+  if (!newsDetailMap.has(`${requestedNewsType}_${requestedNewsId}`)) {
+    try {
+      const ref = requestedNewsType === "course" ? doc(db, "courseNews", studentNumber, "news", requestedNewsId) : doc(db, "news", requestedNewsId);
+      const snapshot = await getDoc(ref);
+      if(snapshot.exists()) rememberNewsNotice(requestedNewsType, {id:snapshot.id, ...snapshot.data()});
+    } catch { /* Preserve the list if a stale notification no longer resolves. */ }
+  }
+  showNewsDetail(requestedNewsType, requestedNewsId);
 }
 
 async function loadScheduleNotices() {

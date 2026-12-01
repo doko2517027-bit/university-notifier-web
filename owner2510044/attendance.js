@@ -1,6 +1,6 @@
 import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
 import { ownerReadErrorMessage } from "./owner_read_policy.mjs?v=20261201-10";
-import { resetOwnerReadBackoff } from "./owner_firestore.js?owner=20261201-13";
+import { resetOwnerReadBackoff } from "./owner_firestore.js?owner=20261201-16";
 import {
   db,
   studentNumber,
@@ -11,15 +11,15 @@ import {
   updateAssignmentNavBadge,
   updateNewsNavBadge,
   setupAttendanceWebPush,
-} from "./common.js?owner=20261201-13";
+} from "./common.js?owner=20261201-16";
 
 import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   normalizeCourseName,
-} from "./personal_timetable_data.js?owner=20261201-13";
-import { effectiveClassSelections, getSelectedClassForLecture } from "./class_selection.js?owner=20261201-13";
-import { calculateAttendanceEligibility } from "./attendance_eligibility.mjs?owner=20261201-13";
+} from "./personal_timetable_data.js?owner=20261201-16";
+import { effectiveClassSelections, getSelectedClassForLecture } from "./class_selection.js?owner=20261201-16";
+import { calculateAttendanceEligibility } from "./attendance_eligibility.mjs?owner=20261201-16";
 
 import {
   doc,
@@ -27,14 +27,14 @@ import {
   collection,
   getDocs,
   setDoc,
-} from "./owner_firestore.js?owner=20261201-13";
+} from "./owner_firestore.js?owner=20261201-16";
 
 import {
   classifyStartStamp,
   classifyEndStamp,
   getAttendanceActionState,
   ATTENDANCE_STATUS,
-} from "./attendance_rules.js?owner=20261201-13";
+} from "./attendance_rules.js?owner=20261201-16";
 
 import {
   ATTENDANCE_STAMP_SOURCE,
@@ -45,11 +45,11 @@ import {
   stampAttendanceEnd,
   stampAttendanceEarlyLeave,
   markAttendanceAbsent,
-} from "./attendance_stamp.js?owner=20261201-13";
+} from "./attendance_stamp.js?owner=20261201-16";
 
-import { VERSION } from "./version.js?owner=20261201-13";
-import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs?owner=20261201-13";
-import { resolveAttendanceCourseSemester, publishedScheduleSemesterForDate } from "./attendance_course_term.mjs?owner=20261201-13";
+import { VERSION } from "./version.js?owner=20261201-16";
+import { choosePreferredAttendanceRecord, dedupeAttendanceRecords } from "./attendance_record_view.mjs?owner=20261201-16";
+import { resolveAttendanceCourseSemester, publishedScheduleSemesterForDate } from "./attendance_course_term.mjs?owner=20261201-16";
 
 /* ========================================
    DOM

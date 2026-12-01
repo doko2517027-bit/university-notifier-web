@@ -4,19 +4,19 @@ import {
   showPage,
   setupTheme,
   loadProfileImage,
-} from "./common.js?owner=20261201-13";
-import { effectiveClassSelections } from "./class_selection.js?owner=20261201-13";
+} from "./common.js?owner=20261201-16";
+import { effectiveClassSelections } from "./class_selection.js?owner=20261201-16";
 
 import {
   doc,
   getDoc,
-} from "./owner_firestore.js?owner=20261201-13";
+} from "./owner_firestore.js?owner=20261201-16";
 
 import {
   classifyStartStamp,
   classifyEndStamp,
   ATTENDANCE_STATUS,
-} from "./attendance_rules.js?owner=20261201-13";
+} from "./attendance_rules.js?owner=20261201-16";
 
 import {
   ATTENDANCE_STAMP_SOURCE,
@@ -27,7 +27,7 @@ import {
   stampAttendanceEnd,
   stampAttendanceEarlyLeave,
   markAttendanceAbsent,
-} from "./attendance_stamp.js?owner=20261201-13";
+} from "./attendance_stamp.js?owner=20261201-16";
 
 /* ========================================
    URL

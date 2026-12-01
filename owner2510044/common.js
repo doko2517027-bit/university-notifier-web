@@ -1,3 +1,4 @@
+import { newsDatePresentation } from "./news_date_policy.mjs?v=20261201-16";
 import { collection as sharedCollection } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-storage.js";
 
@@ -10,7 +11,7 @@ import {
   onValue,
   onDisconnect,
   serverTimestamp as databaseServerTimestamp,
-} from "./owner_database.js?owner=20261201-13";
+} from "./owner_database.js?owner=20261201-16";
 
 import {
   getFirestore,
@@ -21,10 +22,14 @@ import {
   query,
   where,
   getDocs,
+  setDoc,
+  writeBatch,
+  limit,
+  startAfter,
   onSnapshot,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-13";
+} from "./owner_firestore.js?owner=20261201-16";
 
 import {
   initializeApp,
@@ -43,12 +48,12 @@ import {
 import {
   getFunctions,
   httpsCallable,
-} from "./owner_functions.js?owner=20261201-13";
+} from "./owner_functions.js?owner=20261201-16";
 
 import {
   registerDevicePushSubscription,
   requestPushPermissionWithEducation,
-} from "./push_subscription.js?owner=20261201-13";
+} from "./push_subscription.js?owner=20261201-16";
 
 import {
   DEVICE_TOUCH_LAST_SUCCESS_KEY,
@@ -59,10 +64,10 @@ import {
   requiresCareMateReauthentication,
   shouldForceLogoutCareMateSession,
   shouldStartCareMateDeviceTouch,
-} from "./device_touch_controller.mjs?owner=20261201-13";
+} from "./device_touch_controller.mjs?owner=20261201-16";
 
-import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-13";
-import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-13";
+import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-16";
+import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-16";
 const firebaseConfig = {
   apiKey: "AIzaSyAEtS2NGZKqHFh29kmR9OjEpshbC1yvjFY",
   authDomain: "universitynotifier-67517.firebaseapp.com",
@@ -1344,6 +1349,67 @@ export async function updateAssignmentNavBadge() {
 
 
 
+let ownerNewsReadCache = null;
+let ownerNewsReadCacheAt = 0;
+let ownerNewsCatalogCache = null;
+let ownerNewsCatalogCacheAt = 0;
+
+export async function loadOwnerReadNewsIds() {
+  if (ownerNewsReadCache && Date.now() - ownerNewsReadCacheAt < 60000) return ownerNewsReadCache;
+  ownerNewsReadCacheAt = Date.now();
+  ownerNewsReadCache = (async () => {
+    const ref = doc(db, "users", studentNumber, "preferences", "newsReadIndex");
+    const snapshot = await getDoc(ref);
+    if (snapshot.exists() && snapshot.data().initialized === true) {
+      return new Set(Object.keys(snapshot.data().ids || {}));
+    }
+    // One-time migration of existing read markers; retain the old documents.
+    const legacy = await getDocs(collection(db, "users", studentNumber, "readNews"));
+    const ids = Object.fromEntries(legacy.docs.map(row => [row.id, true]));
+    await setDoc(ref, { ids, initialized: true }, { merge: true });
+    return new Set(Object.keys(ids));
+  })();
+  try { return await ownerNewsReadCache; } catch (error) { ownerNewsReadCache = null; throw error; }
+}
+
+export async function saveOwnerNewsRead(type, newsId) {
+  const readId = `${type}_${newsId}`;
+  const batch = writeBatch(db);
+  batch.set(doc(db, "users", studentNumber, "readNews", readId), { type, newsId, studentNumber, readAt: serverTimestamp() });
+  batch.set(doc(db, "users", studentNumber, "preferences", "newsReadIndex"), { ids: { [readId]: true } }, { merge: true });
+  await batch.commit();
+  if (ownerNewsReadCache) (await ownerNewsReadCache).add(readId);
+}
+
+export async function loadOwnerNewsCatalog() {
+  if (ownerNewsCatalogCache && Date.now() - ownerNewsCatalogCacheAt < 60000) return ownerNewsCatalogCache;
+  ownerNewsCatalogCacheAt = Date.now();
+  ownerNewsCatalogCache = (async () => {
+    const state = await getDoc(doc(db, "system", "courseNewsMirrorIndex"));
+    const data = state.exists() ? state.data() : {};
+    if (data.newsIdsReady && data.sortReady) return { ids: data.newsIds || [], sorted: true };
+    // Until the one-time server migration is finished, use the complete legacy
+    // snapshot once per page so older news is never silently hidden.
+    const legacy = await getDocs(collection(db, "courseNews", studentNumber, "news"));
+    const docs = [...legacy.docs].sort((a,b) => newsDatePresentation(b.data()).timestamp - newsDatePresentation(a.data()).timestamp);
+    return { ids: docs.map(row => row.id), sorted: false, docs };
+  })();
+  try { return await ownerNewsCatalogCache; } catch (error) { ownerNewsCatalogCache = null; throw error; }
+}
+
+export async function loadOwnerCourseNewsPage({ cursor = null, pageSize = 15, catalog = null } = {}) {
+  const index = catalog || await loadOwnerNewsCatalog();
+  if (!index.sorted) {
+    const offset = cursor ? index.docs.findIndex(row => row.id === cursor.id) + 1 : 0;
+    const docs = index.docs.slice(offset, offset + pageSize);
+    return { docs, cursor: docs.at(-1) || null, hasMore: offset + docs.length < index.docs.length, catalog: index };
+  }
+  const clauses = [orderBy("sourceSortAt", "desc"), limit(pageSize)];
+  if (cursor) clauses.push(startAfter(cursor));
+  const result = await getDocs(query(collection(db, "courseNews", studentNumber, "news"), ...clauses));
+  return { docs: result.docs, cursor: result.docs.at(-1) || null, hasMore: result.docs.length === pageSize, catalog: index };
+}
+
 export async function updateNewsNavBadge() {
   const badge = document.getElementById("newsNavBadge");
 
@@ -1380,21 +1446,11 @@ export async function updateNewsNavBadge() {
     /*
         4種類を全部同時取得
         */
-    const [
-      readSnapshot,
-      universitySnapshot,
-      courseSnapshot,
-    ] =
-      await Promise.all([
-        getDocs(collection(db, "users", studentNumber, "readNews")),
-
-        universityQuery ? getDocs(universityQuery) : Promise.resolve(null),
-
-        getDocs(collection(db, "courseNews", studentNumber, "news")),
-
-      ]);
-
-    const readNewsIds = new Set(readSnapshot.docs.map((readDoc) => readDoc.id));
+    const [readNewsIds, universitySnapshot, courseCatalog] = await Promise.all([
+      loadOwnerReadNewsIds(),
+      universityQuery ? getDocs(universityQuery) : Promise.resolve(null),
+      loadOwnerNewsCatalog(),
+    ]);
 
     let universityUnreadCount = 0;
 
@@ -1408,11 +1464,9 @@ export async function updateNewsNavBadge() {
       }
     });
 
-    courseSnapshot.forEach((newsDoc) => {
-      if (!readNewsIds.has(`course_${newsDoc.id}`)) {
-        courseUnreadCount++;
-      }
-    });
+    for (const id of courseCatalog.ids) {
+      if (!readNewsIds.has(`course_${id}`)) courseUnreadCount++;
+    }
 
     const totalCount =
       universityUnreadCount + courseUnreadCount;

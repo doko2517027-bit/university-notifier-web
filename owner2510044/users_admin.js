@@ -12,37 +12,37 @@ import {
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-13";
+} from "./common.js?owner=20261201-16";
 
 import {
   readAdminScopeFromUrl,
   matchesAdminScope,
   withAdminScope,
-} from "./admin_scope.js?owner=20261201-13";
+} from "./admin_scope.js?owner=20261201-16";
 
-import { isPrimaryDeviceAuditViewer } from "./device_audit_access.mjs?owner=20261201-13";
+import { isPrimaryDeviceAuditViewer } from "./device_audit_access.mjs?owner=20261201-16";
 import {
   formatAcademicGrade,
   normalizeAcademicGrade,
-} from "./grade_display.mjs?owner=20261201-13";
+} from "./grade_display.mjs?owner=20261201-16";
 
 import {
   getPrimaryPresenceDevice,
   normalizePresenceDevices,
-} from "./presence_devices.mjs?owner=20261201-13";
+} from "./presence_devices.mjs?owner=20261201-16";
 
 import {
   collection,
   getDocs,
   onSnapshot,
-} from "./owner_firestore.js?owner=20261201-13";
+} from "./owner_firestore.js?owner=20261201-16";
 
-import { httpsCallable } from "./owner_functions.js?owner=20261201-13";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-16";
 
 import {
   ref,
   onValue,
-} from "./owner_database.js?owner=20261201-13";
+} from "./owner_database.js?owner=20261201-16";
 
 const userName = document.getElementById("userName");
 

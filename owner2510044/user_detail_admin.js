@@ -14,7 +14,7 @@ import {
   encryptData,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-13";
+} from "./common.js?owner=20261201-16";
 
 import {
   doc,
@@ -28,23 +28,23 @@ import {
   writeBatch,
   serverTimestamp,
   onSnapshot,
-} from "./owner_firestore.js?owner=20261201-13";
+} from "./owner_firestore.js?owner=20261201-16";
 
-import { httpsCallable } from "./owner_functions.js?owner=20261201-13";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-16";
 
-import { isPrimaryDeviceAuditViewer } from "./device_audit_access.mjs?owner=20261201-13";
-import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-13";
+import { isPrimaryDeviceAuditViewer } from "./device_audit_access.mjs?owner=20261201-16";
+import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-16";
 
 import {
   getPrimaryPresenceDevice,
   normalizePresenceDevices,
-} from "./presence_devices.mjs?owner=20261201-13";
+} from "./presence_devices.mjs?owner=20261201-16";
 
 import {
   ref,
   onValue,
   remove,
-} from "./owner_database.js?owner=20261201-13";
+} from "./owner_database.js?owner=20261201-16";
 
 /* ========================================
    対象学生

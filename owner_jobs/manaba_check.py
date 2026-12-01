@@ -51,6 +51,7 @@ from manaba_verification_status import (
     verified_status_fields,
 )
 from push import send_push_to_user
+from owner_quota_policy import is_quota_error
 from submission_status import read_submission_status, submission_record_urls, submission_identity
 
 
@@ -575,7 +576,7 @@ def check_student(document):
         print(
             f"{student_number}: manaba ID未設定"
         )
-        return
+        return {"status": "missing_id"}
 
     if not private_password:
 
@@ -587,7 +588,7 @@ def check_student(document):
             f"{student_number}: manabaパスワード未設定"
         )
 
-        return
+        return {"status": "missing_password"}
 
     password = str(private_password)
 
@@ -640,9 +641,13 @@ def check_student(document):
         # Other Manaba information is stored separately and never removed when
         # it later disappears upstream.  A failure here does not erase or block
         # the already-saved assignment list.
+        activity_ok = True
         try:
             collect_manaba_activity(page, student_number, document)
         except Exception as error:
+            if is_quota_error(error):
+                raise
+            activity_ok = False
             print(
                 f"{student_number}: manaba追加情報の取得を保留 "
                 f"({type(error).__name__}: {error})", flush=True,
@@ -652,6 +657,8 @@ def check_student(document):
             f"{student_number}: 課題確認完了",
             flush=True
         )
+
+        return {"status": "success" if activity_ok else "partial"}
 
     except ManabaLoginError:
 
@@ -665,6 +672,8 @@ def check_student(document):
             f"{student_number}: manaba認証失敗",
             flush=True
         )
+
+        return {"status": "invalid_credentials"}
 
     finally:
         page.close()
