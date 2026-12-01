@@ -2,7 +2,7 @@
    CareMate 出席打刻保存処理
 ======================================== */
 
-import { db, studentNumber } from "./common.js?owner=20261201-16";
+import { db, studentNumber } from "./common.js?owner=20261201-17";
 
 import {
   doc,
@@ -10,7 +10,7 @@ import {
   runTransaction,
   serverTimestamp,
   Timestamp,
-} from "./owner_firestore.js?owner=20261201-16";
+} from "./owner_firestore.js?owner=20261201-17";
 
 import {
   createLectureWindow,
@@ -19,7 +19,7 @@ import {
   determineAttendanceStatus,
   getAttendanceActionState,
   ATTENDANCE_STATUS,
-} from "./attendance_rules.js?owner=20261201-16";
+} from "./attendance_rules.js?owner=20261201-17";
 
 /* ========================================
    打刻元

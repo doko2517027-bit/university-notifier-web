@@ -11,13 +11,13 @@ import {
   decryptData,
   setupOfflineAlert,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-16";
+} from "./common.js?owner=20261201-17";
 
 import {
   doc,
   getDoc,
   updateDoc,
-} from "./owner_firestore.js?owner=20261201-16";
+} from "./owner_firestore.js?owner=20261201-17";
 
 const themeButton = document.getElementById("themeButton");
 const userName = document.getElementById("userName");

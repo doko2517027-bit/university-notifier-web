@@ -30,3 +30,5 @@ body.news-page:has(#universityNews) .news-detail-body img{max-width:100%;height:
 
 body.news-page:has(#universityNews) .news-readable-card::before{display:none}
 html.dark body.news-page:has(#universityNews) .news-read-all-button,html.dark body.news-page:has(#universityNews) .news-tabs button:not(.active){background:#222225;color:#f2f2f4;border-color:#48484f}
+
+.news-cache-note{font-size:12px;line-height:1.7;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--subtext)}

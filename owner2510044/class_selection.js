@@ -1,11 +1,11 @@
 import { OWNER_FIXED_CLASSES, selectedClassForSlot } from "./class_selection_policy.mjs?v=20261201-13";
-import { db, studentNumber } from "./common.js?owner=20261201-16";
+import { db, studentNumber } from "./common.js?owner=20261201-17";
 
 import {
   doc,
   getDoc,
   updateDoc,
-} from "./owner_firestore.js?owner=20261201-16";
+} from "./owner_firestore.js?owner=20261201-17";
 
 export const CLASS_SELECTION_NONE = "__NONE__";
 export const CLASS_SELECTION_RESET_VERSION = "2026-09-29-v4";

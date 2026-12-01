@@ -11,7 +11,7 @@ import {
   onValue,
   onDisconnect,
   serverTimestamp as databaseServerTimestamp,
-} from "./owner_database.js?owner=20261201-16";
+} from "./owner_database.js?owner=20261201-17";
 
 import {
   getFirestore,
@@ -22,6 +22,7 @@ import {
   query,
   where,
   getDocs,
+  getDocsFromCache,
   setDoc,
   writeBatch,
   limit,
@@ -29,7 +30,7 @@ import {
   onSnapshot,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-16";
+} from "./owner_firestore.js?owner=20261201-17";
 
 import {
   initializeApp,
@@ -48,12 +49,12 @@ import {
 import {
   getFunctions,
   httpsCallable,
-} from "./owner_functions.js?owner=20261201-16";
+} from "./owner_functions.js?owner=20261201-17";
 
 import {
   registerDevicePushSubscription,
   requestPushPermissionWithEducation,
-} from "./push_subscription.js?owner=20261201-16";
+} from "./push_subscription.js?owner=20261201-17";
 
 import {
   DEVICE_TOUCH_LAST_SUCCESS_KEY,
@@ -64,10 +65,10 @@ import {
   requiresCareMateReauthentication,
   shouldForceLogoutCareMateSession,
   shouldStartCareMateDeviceTouch,
-} from "./device_touch_controller.mjs?owner=20261201-16";
+} from "./device_touch_controller.mjs?owner=20261201-17";
 
-import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-16";
-import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-16";
+import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-17";
+import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-17";
 const firebaseConfig = {
   apiKey: "AIzaSyAEtS2NGZKqHFh29kmR9OjEpshbC1yvjFY",
   authDomain: "universitynotifier-67517.firebaseapp.com",
@@ -1354,12 +1355,22 @@ let ownerNewsReadCacheAt = 0;
 let ownerNewsCatalogCache = null;
 let ownerNewsCatalogCacheAt = 0;
 
+function ownerNewsCacheAllowed(error) {
+  return /^(?:8|(?:firestore\/)?(?:resource-exhausted|deadline-exceeded|unavailable|network-request-failed))$/.test(String(error?.code || ""));
+}
+
 export async function loadOwnerReadNewsIds() {
   if (ownerNewsReadCache && Date.now() - ownerNewsReadCacheAt < 60000) return ownerNewsReadCache;
   ownerNewsReadCacheAt = Date.now();
   ownerNewsReadCache = (async () => {
     const ref = doc(db, "users", studentNumber, "preferences", "newsReadIndex");
-    const snapshot = await getDoc(ref);
+    let snapshot;
+    try { snapshot = await getDoc(ref); }
+    catch (error) {
+      if (!ownerNewsCacheAllowed(error)) throw error;
+      const saved = await getDocsFromCache(collection(db, "users", studentNumber, "readNews"));
+      return new Set(saved.docs.map(row => row.id));
+    }
     if (snapshot.exists() && snapshot.data().initialized === true) {
       return new Set(Object.keys(snapshot.data().ids || {}));
     }
@@ -1385,7 +1396,15 @@ export async function loadOwnerNewsCatalog() {
   if (ownerNewsCatalogCache && Date.now() - ownerNewsCatalogCacheAt < 60000) return ownerNewsCatalogCache;
   ownerNewsCatalogCacheAt = Date.now();
   ownerNewsCatalogCache = (async () => {
-    const state = await getDoc(doc(db, "system", "courseNewsMirrorIndex"));
+    let state;
+    try { state = await getDoc(doc(db, "system", "courseNewsMirrorIndex")); }
+    catch (error) {
+      if (!ownerNewsCacheAllowed(error)) throw error;
+      const saved = await getDocsFromCache(collection(db, "courseNews", studentNumber, "news"));
+      if (!saved.docs.length) throw error;
+      const docs = [...saved.docs].sort((a,b) => newsDatePresentation(b.data()).timestamp - newsDatePresentation(a.data()).timestamp);
+      return { ids: docs.map(row => row.id), sorted: false, docs, fromCache: true };
+    }
     const data = state.exists() ? state.data() : {};
     if (data.newsIdsReady && data.sortReady) return { ids: data.newsIds || [], sorted: true };
     // Until the one-time server migration is finished, use the complete legacy

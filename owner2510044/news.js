@@ -14,7 +14,7 @@ import {
   saveOwnerNewsRead,
   loadOwnerCourseNewsPage,
   loadOwnerNewsCatalog,
-} from "./common.js?owner=20261201-16";
+} from "./common.js?owner=20261201-17";
 
 import {
   doc,
@@ -26,9 +26,9 @@ import {
   getDocs,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-16";
-import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-16";
-import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-16";
+} from "./owner_firestore.js?owner=20261201-17";
+import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-17";
+import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-17";
 function escapeNewsText(value) {
   return String(value || "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -638,6 +638,11 @@ async function loadCourseNews(loadMore = false) {
     .join("");
 
   courseNews.innerHTML = html;
+  if (coursePageState.catalog.fromCache) {
+    const note = document.createElement("p"); note.className = "news-cache-note";
+    note.textContent = "保存済みのお知らせを表示中です。最新情報は接続回復後に再取得します。";
+    courseNews.prepend(note);
+  }
   setupNewsPagination(courseNews, initialPage);
   if (coursePageState.hasMore) {
     const button = document.createElement("button"); button.id = "loadMoreCourseNews"; button.className = "btn";

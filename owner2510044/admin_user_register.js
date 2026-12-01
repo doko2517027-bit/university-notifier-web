@@ -12,16 +12,16 @@ import {
   updateAccentColor,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-16";
+} from "./common.js?owner=20261201-17";
 
 import {
   doc,
   getDoc,
   setDoc,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-16";
-import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-16";
-import { initialGradeForStudent } from "./academic_lifecycle.mjs?owner=20261201-16";
+} from "./owner_firestore.js?owner=20261201-17";
+import { formatAcademicGrade } from "./grade_display.mjs?owner=20261201-17";
+import { initialGradeForStudent } from "./academic_lifecycle.mjs?owner=20261201-17";
 
 /* ========================================
    HTML要素

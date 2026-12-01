@@ -1,4 +1,4 @@
-import { VERSION } from "./version.js?owner=20261201-16";
+import { VERSION } from "./version.js?owner=20261201-17";
 
 import {
   getAdminScope,
@@ -6,7 +6,7 @@ import {
   scopeLabel,
   withAdminScope,
   matchesAdminScope,
-} from "./admin_scope.js?owner=20261201-16";
+} from "./admin_scope.js?owner=20261201-17";
 
 import {
   db,
@@ -22,7 +22,7 @@ import {
   updateAssignmentNavBadge,
   updateNewsNavBadge,
   logoutCareMateSession,
-} from "./common.js?owner=20261201-16";
+} from "./common.js?owner=20261201-17";
 
 import { getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
@@ -35,9 +35,9 @@ import {
   getDocs,
   onSnapshot,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-16";
+} from "./owner_firestore.js?owner=20261201-17";
 
-import { registerDevicePushSubscription } from "./push_subscription.js?owner=20261201-16";
+import { registerDevicePushSubscription } from "./push_subscription.js?owner=20261201-17";
 
 /* ========================================
    HTML要素
@@ -214,7 +214,8 @@ async function loadSystemStatus() {
     const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
     const withinSchedule = hour >= 7 && hour <= 22;
     let statusText = "⚫ 実行履歴なし";
-    if (lastError > lastSuccess) statusText = "🔴 直近エラーあり";
+    if (data.renderStatus === "blocked_quota") statusText = "🟠 無料枠の回復待ち";
+    else if (lastError > lastSuccess) statusText = "🔴 直近エラーあり";
     else if (data.renderStatus === "running" && lastStarted && Date.now() - lastStarted < 60 * 60_000) statusText = "🟡 実行中";
     else if (ageMinutes <= 90) statusText = "🟢 最近の実行を確認";
     else if (!withinSchedule) statusText = "⚪ 次の定期実行待ち";
@@ -225,6 +226,7 @@ async function loadSystemStatus() {
     if (lastCronErrorText) {
       const errorMessage = String(data.lastCronError || "").trim();
       lastCronErrorText.textContent = lastError > lastSuccess ? `直近エラー (${formatAdminDate(data.lastCronErrorAt)}): ${errorMessage || "詳細なし"}` : "";
+      if (data.renderStatus === "blocked_quota" && data.quotaRetryAfter) lastCronErrorText.textContent += ` ／ 再試行の目安：${formatAdminDate(data.quotaRetryAfter)}（日本時間）`;
       lastCronErrorText.hidden = lastError <= lastSuccess;
     }
 

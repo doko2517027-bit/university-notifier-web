@@ -138,7 +138,7 @@ def record_failure(db, error):
     if db is not None and not isinstance(error, OwnerJobBusy):
         try:
             db.document(f"{ROOT}/system/ownerCronHealth").set(data, merge=True, retry=None, timeout=5)
-            db.document(f"{ROOT}/system/app").set({"renderStatus": status, "lastCronError": data["message"], "lastCronErrorAt": firestore.SERVER_TIMESTAMP}, merge=True, retry=None, timeout=5)
+            db.document(f"{ROOT}/system/app").set({"renderStatus": status, "lastCronError": data["message"], "lastCronErrorAt": firestore.SERVER_TIMESTAMP, "quotaRetryAfter": data.get("retryAfter", firestore.DELETE_FIELD)}, merge=True, retry=None, timeout=5)
         except Exception:
             pass
     print(json.dumps({"status": status, "message": data["message"],
@@ -239,6 +239,7 @@ def execute_jobs(db, mode, within_schedule, manual):
         health.update({"lastCronErrorAt": firestore.SERVER_TIMESTAMP, "lastCronError": ", ".join(errors)})
     else:
         health.update({"lastCronAt": firestore.SERVER_TIMESTAMP, "lastScheduleCheckAt": firestore.SERVER_TIMESTAMP})
+        health["quotaRetryAfter"] = firestore.DELETE_FIELD
         health["lastCronError"] = firestore.DELETE_FIELD
         health["lastCronErrorAt"] = firestore.DELETE_FIELD
         if mode == "all":
