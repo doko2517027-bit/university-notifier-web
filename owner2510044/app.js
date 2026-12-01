@@ -1410,9 +1410,10 @@ async function loadTodaySchedule(userData = null) {
   const enrolledAliases = personalTimetable?.aliasToCourse || new Map();
 
   const data = personalTimetable?.scheduleData || null;
-  let metadata = document.getElementById("homeScheduleMetadata");
-  if (!metadata) { metadata = document.createElement("section"); metadata.id = "homeScheduleMetadata"; document.getElementById("lectureScheduleCard")?.after(metadata); }
+  const metadata = document.getElementById("homeScheduleMetadata");
   renderScheduleMetadata(metadata, data, userData);
+  // The home page uses the existing university section, without another card.
+  if (metadata) metadata.className = "schedule-metadata";
 
   if (!data) {
     lectureScheduleLabel.textContent = "講義予定";
