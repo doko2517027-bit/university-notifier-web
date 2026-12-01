@@ -228,7 +228,7 @@ async function loadSystemStatus() {
       const errorMessage = String(data.lastCronError || "").trim();
       lastCronErrorText.textContent = lastError > lastSuccess ? `直近エラー (${formatAdminDate(data.lastCronErrorAt)}): ${errorMessage || "詳細なし"}` : "";
       if (data.renderStatus === "blocked_quota" && data.quotaRetryAfter) lastCronErrorText.textContent += ` ／ 再試行の目安：${formatAdminDate(data.quotaRetryAfter)}（日本時間）`;
-      if (data.renderStatus === "attention") lastCronErrorText.textContent = "Active!Mail側が画像認証を要求しています。課題・時間割の取得と出席・予定通知の処理は完了しています。新着メール自動通知は未復旧です。";
+      if (data.renderStatus === "attention") lastCronErrorText.textContent = "前回のActive!Mail確認で画像認証を要求されました。課題・時間割の取得は完了しています。新着メール自動通知は未復旧です。";
       lastCronErrorText.hidden = data.renderStatus !== "attention" && lastError <= lastSuccess;
     }
 

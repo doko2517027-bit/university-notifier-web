@@ -209,6 +209,12 @@ def execute_jobs(db, mode, within_schedule, manual):
     os.environ.setdefault("CARE_CRON_DEADLINE_EPOCH", str(time.time() + 105))
     errors = []
     warnings = []
+    if not within_schedule:
+        # A night-time data refresh must not erase a known mail verification block.
+        periodic = db.document(f"{ROOT}/system/periodicHealth").get(**READ_OPTIONS).to_dict() or {}
+        if any(row.get("name") == "checkOwnerActiveMail" and row.get("code") == "mail-manual-verification-required"
+               for row in periodic.get("results", [])):
+            warnings = ["activeMail_manual_verification_required"]
     if manual or within_schedule:
         tasks = [
             ("manaba", lambda: check_manaba(db)),
