@@ -21,15 +21,15 @@ import {
   updateNewsNavBadge,
   loadOwnerCourseNewsPage,
   studentAcademicContext,
-} from "./common.js?owner=20261201-17";
+} from "./common.js?owner=20261201-18";
 
-import { httpsCallable } from "./owner_functions.js?owner=20261201-17";
+import { httpsCallable } from "./owner_functions.js?owner=20261201-18";
 
 import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   isCommonScheduleEvent,
-} from "./personal_timetable_data.js?owner=20261201-17";
+} from "./personal_timetable_data.js?owner=20261201-18";
 
 import {
   setupClassSelection,
@@ -37,11 +37,11 @@ import {
   setClassSelectionSchedule,
   applyClassSelections,
   effectiveClassSelections,
-} from "./class_selection.js?owner=20261201-17";
-import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-17";
-import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-17";
-import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261201-17";
-import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261201-17";
+} from "./class_selection.js?owner=20261201-18";
+import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-18";
+import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-18";
+import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261201-18";
+import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261201-18";
 
 import {
   doc,
@@ -59,15 +59,15 @@ import {
   limit,
   writeBatch,
   arrayUnion,
-} from "./owner_firestore.js?owner=20261201-17";
+} from "./owner_firestore.js?owner=20261201-18";
 
 import {
   getIdTokenResult,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
-import { VERSION } from "./version.js?owner=20261201-17";
-import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-17";
+import { VERSION } from "./version.js?owner=20261201-18";
+import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-18";
 
 document.getElementById("version").textContent = `Version ${VERSION}`;
 

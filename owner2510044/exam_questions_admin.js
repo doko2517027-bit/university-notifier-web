@@ -5,13 +5,13 @@ import {
   initializePage,
   loadProfileImage,
   isAdmin,
-} from "./common.js?owner=20261201-17";
+} from "./common.js?owner=20261201-18";
 
 import {
   doc,
   getDoc,
   setDoc,
-} from "./owner_firestore.js?owner=20261201-17";
+} from "./owner_firestore.js?owner=20261201-18";
 
 const params = new URLSearchParams(location.search);
 

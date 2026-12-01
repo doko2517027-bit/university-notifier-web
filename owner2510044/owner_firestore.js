@@ -4,6 +4,9 @@ const ownerReads = createOwnerReadPolicy({
   getBlocked: () => { try { return Number(sessionStorage.getItem(readBackoffKey) || 0); } catch { return 0; } },
   setBlocked: value => { try { if (value) sessionStorage.setItem(readBackoffKey, String(value)); else sessionStorage.removeItem(readBackoffKey); } catch {} },
 });
+// Optional optimization metadata must not block ordinary document reads.
+const ownerMetadataReads = createOwnerReadPolicy({ timeoutMs: 8000, backoffMs: 60000 });
+export const getOptimizationDoc = reference => ownerMetadataReads.read(() => sdk.getDoc(reference));
 export const resetOwnerReadBackoff = () => ownerReads.clear();
 export const getDoc = reference => ownerReads.read(() => sdk.getDoc(reference));
 export const getDocFromServer = reference => ownerReads.read(() => sdk.getDocFromServer(reference));

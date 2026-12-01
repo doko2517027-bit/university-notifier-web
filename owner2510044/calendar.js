@@ -2,19 +2,19 @@ import {
   db, studentNumber, setupTheme, initializePage, loadProfileImage,
   loadUserName, setupAdminTab, updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-17";
-import { loadPersonalTimetableData } from "./personal_timetable_data.js?owner=20261201-17";
-import { filterSelectedClassEntries, extractClassGroups, effectiveClassSelections } from "./class_selection.js?owner=20261201-17";
-import { JAPANESE_HOLIDAYS } from "./calendar_holidays.mjs?owner=20261201-17";
+} from "./common.js?owner=20261201-18";
+import { loadPersonalTimetableData } from "./personal_timetable_data.js?owner=20261201-18";
+import { filterSelectedClassEntries, extractClassGroups, effectiveClassSelections } from "./class_selection.js?owner=20261201-18";
+import { JAPANESE_HOLIDAYS } from "./calendar_holidays.mjs?owner=20261201-18";
 import {
   REMINDER_OPTIONS, dateKey, parsemanabaDeadline, monthCells,
   matchesSharedAudience, safeReminderMinutes, normalizeCalendarView,
   weekDays, shiftCalendarDate,
-} from "./calendar_model.mjs?owner=20261201-17";
+} from "./calendar_model.mjs?owner=20261201-18";
 import {
   collection, doc, getDoc, getDocs, query, where, addDoc, updateDoc,
   deleteDoc, setDoc, serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-17";
+} from "./owner_firestore.js?owner=20261201-18";
 
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({

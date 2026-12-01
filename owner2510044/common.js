@@ -11,12 +11,13 @@ import {
   onValue,
   onDisconnect,
   serverTimestamp as databaseServerTimestamp,
-} from "./owner_database.js?owner=20261201-17";
+} from "./owner_database.js?owner=20261201-18";
 
 import {
   getFirestore,
   doc,
   getDoc,
+  getOptimizationDoc,
   updateDoc,
   collection,
   query,
@@ -30,7 +31,7 @@ import {
   onSnapshot,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-17";
+} from "./owner_firestore.js?owner=20261201-18";
 
 import {
   initializeApp,
@@ -49,12 +50,12 @@ import {
 import {
   getFunctions,
   httpsCallable,
-} from "./owner_functions.js?owner=20261201-17";
+} from "./owner_functions.js?owner=20261201-18";
 
 import {
   registerDevicePushSubscription,
   requestPushPermissionWithEducation,
-} from "./push_subscription.js?owner=20261201-17";
+} from "./push_subscription.js?owner=20261201-18";
 
 import {
   DEVICE_TOUCH_LAST_SUCCESS_KEY,
@@ -65,10 +66,10 @@ import {
   requiresCareMateReauthentication,
   shouldForceLogoutCareMateSession,
   shouldStartCareMateDeviceTouch,
-} from "./device_touch_controller.mjs?owner=20261201-17";
+} from "./device_touch_controller.mjs?owner=20261201-18";
 
-import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-17";
-import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-17";
+import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-18";
+import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-18";
 const firebaseConfig = {
   apiKey: "AIzaSyAEtS2NGZKqHFh29kmR9OjEpshbC1yvjFY",
   authDomain: "universitynotifier-67517.firebaseapp.com",
@@ -1365,10 +1366,11 @@ export async function loadOwnerReadNewsIds() {
   ownerNewsReadCache = (async () => {
     const ref = doc(db, "users", studentNumber, "preferences", "newsReadIndex");
     let snapshot;
-    try { snapshot = await getDoc(ref); }
+    try { snapshot = await getOptimizationDoc(ref); }
     catch (error) {
       if (!ownerNewsCacheAllowed(error)) throw error;
-      const saved = await getDocsFromCache(collection(db, "users", studentNumber, "readNews"));
+      let saved = await getDocsFromCache(collection(db, "users", studentNumber, "readNews"));
+      if (!saved.docs.length) saved = await getDocs(collection(db, "users", studentNumber, "readNews"));
       return new Set(saved.docs.map(row => row.id));
     }
     if (snapshot.exists() && snapshot.data().initialized === true) {
@@ -1397,13 +1399,18 @@ export async function loadOwnerNewsCatalog() {
   ownerNewsCatalogCacheAt = Date.now();
   ownerNewsCatalogCache = (async () => {
     let state;
-    try { state = await getDoc(doc(db, "system", "courseNewsMirrorIndex")); }
+    try { state = await getOptimizationDoc(doc(db, "system", "courseNewsMirrorIndex")); }
     catch (error) {
       if (!ownerNewsCacheAllowed(error)) throw error;
-      const saved = await getDocsFromCache(collection(db, "courseNews", studentNumber, "news"));
+      let saved = await getDocsFromCache(collection(db, "courseNews", studentNumber, "news"));
+      let fromCache = true;
+      if (!saved.docs.length) {
+        saved = await getDocs(collection(db, "courseNews", studentNumber, "news"));
+        fromCache = saved.metadata?.fromCache === true;
+      }
       if (!saved.docs.length) throw error;
       const docs = [...saved.docs].sort((a,b) => newsDatePresentation(b.data()).timestamp - newsDatePresentation(a.data()).timestamp);
-      return { ids: docs.map(row => row.id), sorted: false, docs, fromCache: true };
+      return { ids: docs.map(row => row.id), sorted: false, docs, fromCache };
     }
     const data = state.exists() ? state.data() : {};
     if (data.newsIdsReady && data.sortReady) return { ids: data.newsIds || [], sorted: true };

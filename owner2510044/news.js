@@ -14,7 +14,7 @@ import {
   saveOwnerNewsRead,
   loadOwnerCourseNewsPage,
   loadOwnerNewsCatalog,
-} from "./common.js?owner=20261201-17";
+} from "./common.js?owner=20261201-18";
 
 import {
   doc,
@@ -26,9 +26,9 @@ import {
   getDocs,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-17";
-import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-17";
-import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-17";
+} from "./owner_firestore.js?owner=20261201-18";
+import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-18";
+import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-18";
 function escapeNewsText(value) {
   return String(value || "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -578,7 +578,8 @@ async function loadCourseNews(loadMore = false) {
       pageSize: 15,
     });
     courseLoadedDocs = loadMore ? [...courseLoadedDocs, ...coursePageState.docs] : coursePageState.docs;
-  } catch {
+  } catch (error) {
+    console.warn("お知らせ読込状態", error?.code || error?.name || "unknown");
     if (!loadMore) courseNews.textContent = "お知らせを読み込めませんでした。時間をおいて再読み込みしてください。";
     else { const button = document.getElementById("loadMoreCourseNews"); if(button) {button.disabled = false; button.textContent = "再試行：過去のお知らせを表示";} }
     return;
