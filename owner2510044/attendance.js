@@ -2840,7 +2840,8 @@ function createSubjectSessionRows(subjectRecords, plannedLectures) {
 
       period,
 
-      lecture: null,
+      // Explicit attendance-only sessions never enter the university timetable.
+      lecture: record.attendanceOnlyLecture === true ? record : null,
     };
 
     if (existing.record && choosePreferredAttendanceRecord(existing.record, record) === existing.record) {
