@@ -215,6 +215,7 @@ async function loadSystemStatus() {
     const withinSchedule = hour >= 7 && hour <= 22;
     let statusText = "⚫ 実行履歴なし";
     if (data.renderStatus === "blocked_quota") statusText = "🟠 無料枠の回復待ち";
+    else if (data.renderStatus === "attention") statusText = "🟡 更新完了・メール認証の確認が必要";
     else if (lastError > lastSuccess) statusText = "🔴 直近エラーあり";
     else if (data.renderStatus === "running" && lastStarted && Date.now() - lastStarted < 60 * 60_000) statusText = "🟡 実行中";
     else if (ageMinutes <= 90) statusText = "🟢 最近の実行を確認";
@@ -227,7 +228,8 @@ async function loadSystemStatus() {
       const errorMessage = String(data.lastCronError || "").trim();
       lastCronErrorText.textContent = lastError > lastSuccess ? `直近エラー (${formatAdminDate(data.lastCronErrorAt)}): ${errorMessage || "詳細なし"}` : "";
       if (data.renderStatus === "blocked_quota" && data.quotaRetryAfter) lastCronErrorText.textContent += ` ／ 再試行の目安：${formatAdminDate(data.quotaRetryAfter)}（日本時間）`;
-      lastCronErrorText.hidden = lastError <= lastSuccess;
+      if (data.renderStatus === "attention") lastCronErrorText.textContent = "Active!Mail側が画像認証を要求しています。課題・時間割の取得と出席・予定通知の処理は完了しています。新着メール自動通知は未復旧です。";
+      lastCronErrorText.hidden = data.renderStatus !== "attention" && lastError <= lastSuccess;
     }
 
     setText(lastScheduleCheckText, formatAdminDate(data.lastScheduleCheckAt));

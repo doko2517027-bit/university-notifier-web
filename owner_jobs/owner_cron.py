@@ -108,8 +108,8 @@ def run_notifications():
     results = result.json().get("data", {}).get("results", [])
     for row in results:
         print("Owner notification job: " + str(row.get("name")) + " / " + ("success" if row.get("success") else str(row.get("code", "failed"))), flush=True)
-    if not results or not all(row["success"] for row in results):
-        raise RuntimeError("Some restored notification jobs failed")
+    from owner_notification_policy import notification_warnings
+    return notification_warnings(results)
 
 
 def check_manaba(db):
@@ -208,6 +208,7 @@ def execute_jobs(db, mode, within_schedule, manual):
     app_ref.set({"lastCronStartedAt": firestore.SERVER_TIMESTAMP, "renderStatus": "running"}, merge=True)
     os.environ.setdefault("CARE_CRON_DEADLINE_EPOCH", str(time.time() + 105))
     errors = []
+    warnings = []
     if manual or within_schedule:
         tasks = [
             ("manaba", lambda: check_manaba(db)),
@@ -230,7 +231,7 @@ def execute_jobs(db, mode, within_schedule, manual):
                 print(f"{name} failed: {type(error).__name__}", flush=True)
     try:
         if within_schedule and mode == "all":
-            run_notifications()
+            warnings = run_notifications() or []
     except Exception as error:
         if is_quota_error(error):
             raise
@@ -238,10 +239,11 @@ def execute_jobs(db, mode, within_schedule, manual):
         print(f"notifications failed: {type(error).__name__}", flush=True)
     db.document(f"{ROOT}/system/ownerCronHealth").set({
         "updatedAt": firestore.SERVER_TIMESTAMP, "failures": errors, "studentNumber": OWNER,
-        "status": "failed" if errors else "success", "mode": mode,
+        "status": "failed" if errors else "attention" if warnings else "success", "mode": mode,
+        "warnings": warnings,
         "retryAfter": firestore.DELETE_FIELD,
     }, merge=True)
-    health = {"renderStatus": "failed" if errors else "success"}
+    health = {"renderStatus": "failed" if errors else "attention" if warnings else "success", "notificationWarnings": warnings}
     if errors:
         health.update({"lastCronErrorAt": firestore.SERVER_TIMESTAMP, "lastCronError": ", ".join(errors)})
     else:
@@ -252,7 +254,9 @@ def execute_jobs(db, mode, within_schedule, manual):
         if mode == "all":
             health["lastAssignmentCheckAt"] = firestore.SERVER_TIMESTAMP
     app_ref.set(health, merge=True)
-    print("Owner-only run completed: " + (", ".join(errors) if errors else "success"), flush=True)
+    print("Owner-only run completed: " + (", ".join(errors) if errors else "attention" if warnings else "success"), flush=True)
+    if warnings and not errors:
+        print(json.dumps({"status": "attention", "warnings": warnings}), flush=True)
     if errors:
         raise RuntimeError("Failed jobs: " + ", ".join(errors))
 
