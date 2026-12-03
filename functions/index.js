@@ -1440,3 +1440,9 @@ exports.ownerSetMyManabaPassword = { run: async request => {
   }, { merge: true });
   return { changed: true };
 } };
+
+// CareMateUniv Web Push: independent of legacy CareMate subscriptions.
+const studyNotifications = require('./study_notifications.cjs').createStudyNotifications({ db, FieldValue, HttpsError });
+for (const [name, action] of Object.entries({ getStudyPushConfig: 'config', registerStudyPush: 'register', sendStudyAnnouncementNotification: 'sendAnnouncement', testStudyOwnerNotification: 'test' })) {
+  exports[name] = onCall(CALL_OPTIONS, studyNotifications[action]);
+}
