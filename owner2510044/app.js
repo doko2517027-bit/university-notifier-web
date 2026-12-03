@@ -1,3 +1,4 @@
+import { japanDate, timetableRelativeTitle } from "./timetable_date.mjs?v=20261203-1";
 import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
 function withHomeLoadDeadline(task) {
   let timer;
@@ -1149,6 +1150,25 @@ function loadActiveMailBadge(user) {
 startApp();
 setupTheme(themeButton);
 
+let homeCalendarDate = japanDate();
+function refreshHomeCalendarDate() {
+  if (document.hidden || !lectureSchedules.length) return;
+  const nowDate = japanDate();
+  if (homeCalendarDate !== nowDate) {
+    homeCalendarDate = nowDate;
+    lectureScheduleIndex = ensureLectureScheduleDate(nowDate);
+    localStorage.setItem("careMateSelectedScheduleDate", nowDate);
+    const [year, month] = nowDate.split("-").map(Number);
+    lectureCalendarYear = year;
+    lectureCalendarMonthIndex = month - 1;
+  }
+  renderCurrentLectureSchedule(String(currentHomeUser?.grade || localStorage.getItem("grade") || ""));
+}
+setInterval(refreshHomeCalendarDate, 60 * 1000);
+window.addEventListener("focus", refreshHomeCalendarDate);
+window.addEventListener("pageshow", refreshHomeCalendarDate);
+document.addEventListener("visibilitychange", refreshHomeCalendarDate);
+
 // 5分ごと
 const runLastActiveWhenIdle =
   window.requestIdleCallback || ((callback) => setTimeout(callback, 1000));
@@ -1551,7 +1571,7 @@ async function loadTodaySchedule(userData = null) {
   const notificationTest = currentUserData.attendanceNotificationTest || {};
   const notificationTestActive =
     notificationTest.enabled === true &&
-    notificationTest.date === new Date().toLocaleDateString("sv-SE") &&
+    notificationTest.date === japanDate() &&
     Date.parse(notificationTest.expiresAt || "") > Date.now() &&
     (Array.isArray(notificationTest.lectures)
       ? notificationTest.lectures
@@ -1597,7 +1617,7 @@ async function loadTodaySchedule(userData = null) {
 
   const today = new Date();
 
-  const actualToday = today.toLocaleDateString("sv-SE");
+  const actualToday = japanDate(today);
 
   /*
     クラス選択を要求するのは
@@ -1696,30 +1716,8 @@ async function loadTodaySchedule(userData = null) {
     initialDate = notificationTest.date;
   } else if (/^\d{4}-\d{2}-\d{2}$/.test(requestedTestDate || "")) {
     initialDate = requestedTestDate;
-  } else if (today.getDay() !== 0) {
-    /*
-        通常時は保存された古い日付ではなく、
-        必ず今日を初期表示する。
-
-        月曜日～土曜日なら、
-        講義予定がなくても今日を作成する。
-        */
-
-    initialDate = actualToday;
   } else {
-    /*
-        日曜日は従来どおり、
-        時間割に存在する次の講義日を使う。
-        */
-
-    const exactToday = lectureSchedules.find(
-      (item) => item.date === actualToday,
-    );
-
-    const nextDay = lectureSchedules.find((item) => item.date > actualToday);
-
-    initialDate =
-      exactToday?.date || nextDay?.date || lectureSchedules.at(-1)?.date || "";
+    initialDate = actualToday;
   }
 
   /*
@@ -1781,28 +1779,6 @@ async function loadTodaySchedule(userData = null) {
 
   lectureScheduleIndex = Math.max(0, initialIndex);
 
-  /*
-    今日に履修済み講義がない場合は、次に履修済み講義がある日を表示する。
-    明示した日付・通知テスト中はその日付を優先する。
-    */
-  if (
-    !userTestDateActive &&
-    !notificationTestActive &&
-    !/^\d{4}-\d{2}-\d{2}$/.test(requestedTestDate || "") &&
-    !(lectureSchedules[lectureScheduleIndex]?.schedules || []).length
-  ) {
-    const nextIndex = lectureSchedules.findIndex(
-      (item) => item.date > actualToday && (item.schedules || []).length > 0,
-    );
-    if (nextIndex >= 0) {
-      lectureScheduleIndex = nextIndex;
-      localStorage.setItem(
-        "careMateSelectedScheduleDate",
-        lectureSchedules[nextIndex].date,
-      );
-    }
-  }
-
   const initialScheduleDate =
     lectureSchedules[lectureScheduleIndex]?.date || actualToday;
 
@@ -1850,28 +1826,7 @@ function renderCurrentLectureSchedule(grade) {
     );
   }
 
-  const attendanceTestDate =
-    localStorage.getItem("careMateAttendanceTestDate") || "";
-
-  const todayString = new Date().toLocaleDateString("sv-SE");
-
-  const hasValidDate = /^\d{4}-\d{2}-\d{2}$/.test(current.date || "");
-
-  const isPastDate = hasValidDate && current.date < todayString;
-
-  let badgeText = "";
-
-  if (current.date === attendanceTestDate) {
-    badgeText = "今日（表示テスト）";
-  } else if (!isPastDate) {
-    /*
-         今日または未来の日付だけ、
-         「今日」「次回講義日」「講義予定」
-         などの表示を出す。
-        */
-
-    badgeText = current.title || "講義予定";
-  }
+  const badgeText = timetableRelativeTitle(current.date);
 
   /*
      過去日では上部の
@@ -2471,7 +2426,7 @@ function renderCurrentExamSchedule() {
 function createEmptyLectureSchedule(dateString) {
   const date = new Date(`${dateString}T00:00:00`);
 
-  const todayString = new Date().toLocaleDateString("sv-SE");
+  const todayString = japanDate();
 
   return {
     date: dateString,
@@ -2554,7 +2509,7 @@ function renderLectureCalendar() {
     lectureCalendarDays.appendChild(empty);
   }
 
-  const todayString = new Date().toLocaleDateString("sv-SE");
+  const todayString = japanDate();
 
   const selectedDate = lectureSchedules[lectureScheduleIndex]?.date || "";
 
