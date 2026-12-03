@@ -1,4 +1,4 @@
-import { japanDate, timetableRelativeTitle } from "./timetable_date.mjs?v=20261203-1";
+import { japanDate, timetableRelativeTitle } from "./timetable_date.mjs?v=20261203-2";
 import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
 function withHomeLoadDeadline(task) {
   let timer;
