@@ -14,3 +14,13 @@ test('year and leap month boundaries', () => {
  assert.equal(timetableRelativeTitle('2028-03-01',new Date('2028-02-28T03:00Z')), '明後日');
  assert.equal(timetableRelativeTitle('2026-12-03',new Date('2026-12-03T15:00Z')), '');
 });
+
+test('today selection never substitutes the first lecture, including Sunday without lectures', async () => {
+ const {ensureTimetableDay}=await import('../owner2510044/timetable_date.mjs');
+ const days=[{date:'2026-09-24',schedules:[{subject:'old'}]},{date:'2026-12-07',schedules:[{subject:'current'}]}];
+ assert.equal(days[ensureTimetableDay(days,'2026-12-07')].schedules[0].subject,'current');
+ const sunday=ensureTimetableDay(days,'2026-12-06');
+ assert.equal(days[sunday].date,'2026-12-06');assert.deepEqual(days[sunday].schedules,[]);
+ assert.equal(days[ensureTimetableDay(days,'2026-12-07')].date,'2026-12-07');
+ assert.equal(days[ensureTimetableDay(days,'2026-12-08')].date,'2026-12-08');
+});

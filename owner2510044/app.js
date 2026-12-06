@@ -1,4 +1,4 @@
-import { japanDate, timetableRelativeTitle } from "./timetable_date.mjs?v=20261203-2";
+import { japanDate, timetableRelativeTitle, ensureTimetableDay } from "./timetable_date.mjs?v=20261207-1";
 import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
 function withHomeLoadDeadline(task) {
   let timer;
@@ -205,7 +205,7 @@ studyAnalyticsCard?.addEventListener("click", () => {
 let homeClassSelectionDate = "";
 
 let lectureSchedules = [];
-let lectureScheduleIndex = 0;
+let lectureScheduleIndex = -1;
 
 let lectureCalendarYear = 0;
 let lectureCalendarMonthIndex = 0;
@@ -1701,24 +1701,11 @@ async function loadTodaySchedule(userData = null) {
     };
   }));
 
-  const requestedTestDate = scheduleParams.get("attendanceTestDate");
+  // Old notification/bookmark test URLs must not pin the home screen forever.
+  const requestedTestDate = userTestDateActive && scheduleParams.get("attendanceTestDate") === userTestClock.date
+    ? userTestClock.date : null;
 
-  let initialDate = "";
-
-  /*
-    明示的な出席テスト中は、
-    テスト日を最優先する。
-    */
-
-  if (userTestDateActive) {
-    initialDate = userTestClock.date;
-  } else if (notificationTestActive) {
-    initialDate = notificationTest.date;
-  } else if (/^\d{4}-\d{2}-\d{2}$/.test(requestedTestDate || "")) {
-    initialDate = requestedTestDate;
-  } else {
-    initialDate = actualToday;
-  }
+  const initialDate = requestedTestDate || actualToday;
 
   /*
     テスト指定を保存
@@ -1738,7 +1725,7 @@ async function loadTodaySchedule(userData = null) {
     );
   }
 
-  if (userTestDateActive) {
+  if (requestedTestDate) {
     localStorage.setItem(
       "careMateSelectedScheduleDate",
 
@@ -1769,18 +1756,11 @@ async function loadTodaySchedule(userData = null) {
     );
   }
 
-  let initialIndex = ensureLectureScheduleDate(initialDate);
-
-  if (initialIndex < 0) {
-    initialIndex = lectureSchedules.findIndex(
-      (item) => item.date === initialDate,
-    );
-  }
-
-  lectureScheduleIndex = Math.max(0, initialIndex);
-
-  const initialScheduleDate =
-    lectureSchedules[lectureScheduleIndex]?.date || actualToday;
+  // Never substitute the first term date when selecting today's date fails.
+  const initialIndex = ensureLectureScheduleDate(initialDate);
+  lectureScheduleIndex = initialIndex >= 0 ? initialIndex : ensureLectureScheduleDate(actualToday);
+  const initialScheduleDate = lectureSchedules[lectureScheduleIndex]?.date || actualToday;
+  homeCalendarDate = actualToday;
 
   const firstLectureDate = new Date(`${initialScheduleDate}T00:00:00`);
 
@@ -1873,20 +1853,14 @@ function splitLectureScheduleLabel(schedule) {
     /^(\d{1,2}月\d{1,2}日\s*[（(][日月火水木金土][)）])\s*(.*)$/,
   );
 
-  if (labelMatch) {
-    return {
-      dateText: labelMatch[1].replace("(", "（").replace(")", "）"),
-      detailText: labelMatch[2].trim(),
-    };
-  }
-
   if (/^\d{4}-\d{2}-\d{2}$/.test(schedule?.date || "")) {
-    const date = new Date(`${schedule.date}T00:00:00`);
+    const date = new Date(`${schedule.date}T00:00:00Z`);
     return {
-      dateText: `${date.getMonth() + 1}月${date.getDate()}日（${"日月火水木金土"[date.getDay()]}）`,
-      detailText: rawLabel,
+      dateText: `${date.getUTCMonth() + 1}月${date.getUTCDate()}日（${"日月火水木金土"[date.getUTCDay()]}）`,
+      detailText: labelMatch ? labelMatch[2].trim() : rawLabel,
     };
   }
+  if (labelMatch) return {dateText: labelMatch[1].replace("(", "（").replace(")", "）"), detailText: labelMatch[2].trim()};
 
   return {
     dateText: rawLabel || schedule?.title || "講義予定",
@@ -2440,31 +2414,7 @@ function createEmptyLectureSchedule(dateString) {
 }
 
 function ensureLectureScheduleDate(dateString) {
-  let index = lectureSchedules.findIndex((item) => item.date === dateString);
-
-  if (index >= 0) {
-    return index;
-  }
-
-  const date = new Date(`${dateString}T00:00:00`);
-
-  /*
-     日曜日は今までどおり追加・選択しない。
-    */
-
-  if (Number.isNaN(date.getTime()) || date.getDay() === 0) {
-    return -1;
-  }
-
-  lectureSchedules.push(createEmptyLectureSchedule(dateString));
-
-  lectureSchedules.sort((left, right) =>
-    String(left.date || "").localeCompare(String(right.date || "")),
-  );
-
-  index = lectureSchedules.findIndex((item) => item.date === dateString);
-
-  return index;
+  return ensureTimetableDay(lectureSchedules, dateString);
 }
 
 function renderLectureCalendar() {

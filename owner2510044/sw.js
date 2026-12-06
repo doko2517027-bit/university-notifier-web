@@ -12,9 +12,9 @@ caremate-static-v1
 ↓
 caremate-static-v2
 */
-const STATIC_CACHE = "caremate-owner-static-v172";
+const STATIC_CACHE = "caremate-owner-static-v173";
 
-const RUNTIME_CACHE = "caremate-owner-runtime-v172";
+const RUNTIME_CACHE = "caremate-owner-runtime-v173";
 
 const CACHE_NAMES = [STATIC_CACHE, RUNTIME_CACHE];
 

@@ -9,3 +9,12 @@ export function timetableRelativeTitle(date, now = new Date()) {
   const delta = (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${japanDate(now)}T00:00:00Z`)) / 86400000;
   return delta === 0 ? '今日' : delta === 1 ? '明日' : delta === 2 ? '明後日' : delta > 2 ? '講義予定' : '';
 }
+
+export function ensureTimetableDay(days, date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !Number.isFinite(Date.parse(`${date}T00:00:00Z`))) return -1;
+  let index = days.findIndex(day => day.date === date);
+  if (index >= 0) return index;
+  days.push({date, title: '講義予定', label: '', schedules: []});
+  days.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  return days.findIndex(day => day.date === date);
+}
