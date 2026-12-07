@@ -228,13 +228,50 @@ def _cell_text_without_strikethrough(
     return "\n".join(lines), removed_count
 
 
+def _merge_split_lecture_rows(rows, table):
+    """A strike line may split one subject cell into a metadata-free extra row.
+
+    Reattach only fragments geometrically contained inside the same lecture's
+    full row. A genuine following period must never inherit the previous slot.
+    """
+    result = []
+    parent = None
+    parent_bbox = None
+    for index, row in enumerate(rows):
+        cells = table.rows[index].cells
+        boxes = [fitz.Rect(box) for box in cells if box]
+        if not boxes:
+            result.append(row)
+            continue
+        bbox = fitz.Rect(min(box.x0 for box in boxes), min(box.y0 for box in boxes),
+                         max(box.x1 for box in boxes), max(box.y1 for box in boxes))
+        has_metadata = len(row) >= 3 and all(row[:3])
+        fragment = len(row) >= 3 and not any(row[:3])
+        if (fragment and parent is not None and parent_bbox is not None
+                and bbox.y0 >= parent_bbox.y0 - 0.5 and bbox.y1 <= parent_bbox.y1 + 0.5):
+            for column, value in enumerate(row):
+                if column < 3 or not value:
+                    continue
+                prior = str(parent[column] or '').strip()
+                value = str(value).strip()
+                if value != prior:
+                    parent[column] = f"{prior}\n{value}".strip()
+            continue
+        result.append(row)
+        if has_metadata:
+            parent, parent_bbox = row, bbox
+        else:
+            parent, parent_bbox = None, None
+    return result
+
+
 def extract_table_rows_without_strikethrough(page, table):
     """表抽出結果から、取消線付きの旧予定だけを除外する。"""
 
     rows = [list(row) for row in table.extract()]
     horizontal_lines = _horizontal_drawing_lines(page)
     if not horizontal_lines:
-        return rows
+        return _merge_split_lecture_rows(rows, table)
 
     page_words = page.get_text("words", sort=True)
     struck_words = [
@@ -243,7 +280,7 @@ def extract_table_rows_without_strikethrough(page, table):
         if _word_has_strikethrough(word, horizontal_lines)
     ]
     if not struck_words:
-        return rows
+        return _merge_split_lecture_rows(rows, table)
 
     for row_index, table_row in enumerate(table.rows):
         if row_index >= len(rows):
@@ -274,7 +311,7 @@ def extract_table_rows_without_strikethrough(page, table):
             if removed_count:
                 rows[row_index][column_index] = cleaned_text
 
-    return rows
+    return _merge_split_lecture_rows(rows, table)
 
 
 def normalize_class_group_label(value):

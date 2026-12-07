@@ -59,7 +59,7 @@ def update_schedule(db):
     if not response.content.startswith(b"%PDF"):
         raise ValueError("The university timetable response is not a PDF")
     digest = hashlib.sha256(response.content).hexdigest()
-    if current.get("sourcePdfHash") == digest and current.get("parserVersion") == "20261207-2":
+    if current.get("sourcePdfHash") == digest and current.get("parserVersion") == "20261207-3":
         db.document(f"{ROOT}/schedule/ns_yamate").set({"sourceCheckedAt": datetime.now(JST).isoformat()}, merge=True)
         from owner_schedule_notify import notify_schedule_changes
         notify_schedule_changes(db, {}, current)
@@ -72,7 +72,7 @@ def update_schedule(db):
         raise ValueError("Empty timetable; existing data is retained")
     parsed = merge_schedule_archive(current, parsed)
     db.document(f"{ROOT}/schedule/ns_yamate").set({
-        **parsed, "parserVersion": "20261207-2", "sourcePdfHash": digest, "sourcePdfUrl": url,
+        **parsed, "parserVersion": "20261207-3", "sourcePdfHash": digest, "sourcePdfUrl": url,
         "scheduleFetchedAt": datetime.now(JST).isoformat(), "sourceCheckedAt": datetime.now(JST).isoformat(), "legacyOwnerScope": OWNER,
     }, merge=True)
     from owner_schedule_notify import notify_schedule_changes

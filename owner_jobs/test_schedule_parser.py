@@ -1,6 +1,6 @@
 import unittest
 from types import SimpleNamespace
-from schedule_parser import timetable_metadata, extract_subject_blocks, merge_schedule_archive
+from schedule_parser import timetable_metadata, extract_subject_blocks, merge_schedule_archive, _merge_split_lecture_rows, get_schedule
 
 class Page:
     def get_text(self):
@@ -28,5 +28,29 @@ class ScheduleMetadataTests(unittest.TestCase):
     def test_social_welfare_line_wrap_keeps_class(self):
         blocks=extract_subject_blocks('(10/13(火）4限より移 動）社会福祉論 (Aクラ ス)')
         self.assertTrue(any('A' in block['classGroup'] for block in blocks))
+
+class SplitLectureRowsTests(unittest.TestCase):
+    def test_changed_subject_fragment_retains_original_period_and_room(self):
+        # Original text was struck out and cleaned; replacement cell became a
+        # separate table row without department, year or period.
+        parent=['看護 山手','２年','１限','必','','山手','講義室３・４','教員']
+        child=[None,None,None,None,'（12/8(火)3限より変更）成人看護方法論Ⅰ',None,None,None]
+        following=['看護 山手','２年','２限','必','病態学Ⅲ','山手','講義室３・４','教員']
+        def row(cells): return SimpleNamespace(cells=cells)
+        table=SimpleNamespace(rows=[row([(0,0,10,40)]*8),row([None]*4+[(40,12,70,40)]+[None]*3),row([(0,40,10,80)]*8)])
+        merged=_merge_split_lecture_rows([parent,child,following],table)
+        self.assertEqual(len(merged),2)
+        parsed=get_schedule([[],[]]+merged,3,'12月8日(火)')
+        adult=[item for item in parsed if item['subject']=='成人看護方法論Ⅰ']
+        self.assertEqual(len(adult),1)
+        self.assertEqual(adult[0]['period'],'１限')
+        self.assertEqual(adult[0]['room'],'講義室３・４')
+        self.assertEqual(parsed[-1]['period'],'２限')
+
+    def test_uncontained_fragment_is_not_attached_to_another_day_or_period(self):
+        rows=[['看護','２年','１限','必','旧'],[None,None,None,None,'新']]
+        table=SimpleNamespace(rows=[SimpleNamespace(cells=[(0,0,50,20)]*5),SimpleNamespace(cells=[None]*4+[(10,20,50,40)])])
+        self.assertEqual(len(_merge_split_lecture_rows(rows,table)),2)
+        self.assertEqual(rows[0][4],'旧')
 
 if __name__=='__main__': unittest.main()
