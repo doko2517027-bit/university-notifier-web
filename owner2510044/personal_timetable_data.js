@@ -3,6 +3,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
 } from "./owner_firestore.js?owner=20261201-18";
 import { PERIOD_TIMES } from "./attendance_policy.js?owner=20261201-18";
@@ -100,7 +101,7 @@ export async function loadPersonalTimetableData({
     getDocs(collection(db, "users", studentNumber, "enrolledSubjects")),
 
     scheduleId
-      ? getDoc(doc(db, "schedule", scheduleId))
+      ? getDocFromServer(doc(db, "schedule", scheduleId))
       : Promise.resolve(null),
   ]);
 

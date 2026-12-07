@@ -6,7 +6,7 @@ export function renderScheduleMetadata(container, data, user = {}, { individual 
  if (!container || !data) return;
  container.replaceChildren();container.className = 'schedule-metadata card setting-card';
  const heading = document.createElement('strong');heading.textContent = '大学時間割・変更のお知らせ';container.append(heading);
- const info = document.createElement('p');info.textContent = `大学PDF更新日：${data.sourceUpdatedAt || '不明'} ／ CareMate取得：${scheduleTime(data.scheduleFetchedAt)}（日本時間）`;container.append(info);
+ const info = document.createElement('p');info.textContent = `大学PDF更新日：${data.sourceUpdatedAt || '不明'} ／ CareMate取得：${scheduleTime(data.scheduleFetchedAt)} ／ 最新PDF確認：${scheduleTime(data.sourceCheckedAt || data.scheduleFetchedAt)}（日本時間）`;container.append(info);
  const link = document.createElement('a');link.textContent = '大学公式の時間割PDFを開く';
  try {const url = new URL(data.sourcePdfUrl);if(url.protocol === 'https:' && ['sums.ac.jp','www.sums.ac.jp'].includes(url.hostname)){link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';container.append(link);}} catch {}
  const grade = String(user.grade || '').normalize('NFKC').replace(/年/g,'');

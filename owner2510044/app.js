@@ -1,5 +1,5 @@
 import { japanDate, timetableRelativeTitle, ensureTimetableDay } from "./timetable_date.mjs?v=20261207-1";
-import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
+import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261207-2";
 function withHomeLoadDeadline(task) {
   let timer;
   const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("ホーム情報の取得がタイムアウトしました。")), 10000); });
@@ -30,13 +30,14 @@ import {
   loadPersonalTimetableData,
   isEnrolledScheduleItem,
   isCommonScheduleEvent,
-} from "./personal_timetable_data.js?owner=20261201-18";
+} from "./personal_timetable_data.js?owner=20261207-2";
 
 import {
   setupClassSelection,
   checkClassSelectionRequired,
   setClassSelectionSchedule,
   applyClassSelections,
+  filterSelectedClassEntries,
   effectiveClassSelections,
 } from "./class_selection.js?owner=20261201-18";
 import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-18";
@@ -1677,7 +1678,7 @@ async function loadTodaySchedule(userData = null) {
       return {
         ...day,
 
-        schedules,
+        schedules: filterSelectedClassEntries(schedules, classSelections),
       };
     }
 
