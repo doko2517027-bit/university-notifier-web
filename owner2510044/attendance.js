@@ -1,3 +1,4 @@
+import { attendanceSubjectState } from "./attendance_subject_state.mjs?v=20261207-1";
 import { attendanceSaveErrorMessage } from "./attendance_save_error.mjs?v=20261201-21";
 import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
 import { ownerReadErrorMessage } from "./owner_read_policy.mjs?v=20261201-10";
@@ -2736,12 +2737,23 @@ function calculateSubjectAttendance(subject, termRecords) {
       ? Math.round((attended / registeredLectures) * 1000) / 10
       : null;
 
+  const allSessionsEnded = sessions.length > 0 && sessions.every(session => {
+    try {
+      const lecture = normalizeAttendanceLecture({ ...(session.lecture || session.record || {}), date: session.date, period: session.period });
+      return getAttendanceNow(lecture).getTime() >= lecture.lectureWindow.lectureEnd.getTime();
+    } catch { return false; }
+  });
+  const subjectState = attendanceSubjectState({ eligibility, sessions, attended, pending,
+    expectedLectures: subject.lectureCount, allSessionsEnded });
+
   return {
     subject,
 
     sessions,
 
     present,
+
+    subjectState,
 
     possibleAbsentCount: eligibility?.remainingAbsences ?? null,
 
@@ -2916,7 +2928,8 @@ function renderSubjectAttendanceCard(stats) {
       : `${formatRate(stats.attendanceRate)}%`;
 
   const eligibilityLost = Boolean(stats.eligibility?.isDisqualified);
-  const eligibilityAtRisk = Boolean(stats.eligibility?.isAtRisk);
+  const subjectCompleted = stats.subjectState === "completed";
+  const eligibilityAtRisk = !subjectCompleted && Boolean(stats.eligibility?.isAtRisk);
 
   const conversionText =
     stats.conversionRemainder === 0
@@ -2931,9 +2944,11 @@ function renderSubjectAttendanceCard(stats) {
             class="card setting-card attendance-subject-card ${
               eligibilityLost
                 ? "is-eligibility-lost"
-                : eligibilityAtRisk
-                  ? "is-eligibility-at-risk"
-                  : ""
+                : subjectCompleted
+                  ? "is-subject-completed"
+                  : eligibilityAtRisk
+                    ? "is-eligibility-at-risk"
+                    : ""
             }">
 
             <summary
@@ -2953,7 +2968,9 @@ function renderSubjectAttendanceCard(stats) {
                     ${
                       eligibilityLost
                         ? "評価資格なし"
-                        : `あと ${stats.possibleAbsentCount} 回欠席すると 評価資格なし`
+                        : subjectCompleted
+                          ? "講義終了・評価資格あり"
+                          : `あと ${stats.possibleAbsentCount} 回欠席すると 評価資格なし`
                     }
 
                     </p>

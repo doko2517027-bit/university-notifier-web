@@ -21952,3 +21952,21 @@ html[data-caremate-photo-background="true"] body {
 
 /* Always-available owner feature links behave like existing cards. */
 a.home-card{display:block;color:inherit;text-decoration:none}a.home-card:focus-visible{outline:3px solid var(--primary);outline-offset:4px}
+
+/* Completed subjects retain readable colors in both themes. */
+.attendance-subject-card.is-subject-completed,
+.attendance-subject-card.is-subject-completed[open] {
+  border-color: rgba(22,163,74,.55);
+  background: rgba(220,252,231,.76);
+}
+.dark .attendance-subject-card.is-subject-completed,
+.dark .attendance-subject-card.is-subject-completed[open] {
+  border-color: rgba(74,222,128,.5);
+  background: rgba(20,83,45,.32);
+}
+.attendance-subject-card.is-subject-completed .attendance-subject-limit {
+  color: #166534; background: #dcfce7;
+}
+.dark .attendance-subject-card.is-subject-completed .attendance-subject-limit {
+  color: #bbf7d0; background: #14532d;
+}
