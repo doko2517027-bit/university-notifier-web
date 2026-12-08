@@ -833,6 +833,14 @@ function ensureOwnerAdminNavTab() {
   document.querySelectorAll('.bottom-nav a[href="requests.html"]').forEach(link => link.remove());
   if (studentNumber !== "2510044") return;
   for (const nav of document.querySelectorAll(".bottom-nav")) {
+    if (!nav.querySelector('a[href="nursing.html"]')) {
+      const nursing = document.createElement('a');
+      nursing.href = 'nursing.html';
+      nursing.innerHTML = '<span class="nav-icon-wrap"><span class="nav-icon">📋</span></span><span>看護記録</span>';
+      nursing.classList.toggle('active', location.pathname.endsWith('/nursing.html'));
+      const admin = nav.querySelector('a[href="admin.html"], a[href="settings.html"]');
+      if (admin) nav.insertBefore(nursing, admin); else nav.append(nursing);
+    }
     const settingsTabs = [...nav.querySelectorAll('a[href="settings.html"], #settingsTab')];
     const adminTab = settingsTabs.shift() || nav.querySelector('a[href="admin.html"]') || document.createElement("a");
     settingsTabs.forEach(tab => tab.remove());
