@@ -1,9 +1,10 @@
-import { formatVital, renderVitalCharts, setupVitalCharts } from "./nursing_charts.mjs?v=1";
+import { formatVital, renderVitalCharts, setupVitalCharts } from "./nursing_charts.mjs?v=2";
 import { initializePage, setupTheme } from './common.js?owner=20261201-18';
-import { CASE_STATES, NOTE_FORMATS, APPOINTMENT_STATES, VITAL_FIELDS, escapeHtml as e, isoToLocalInput } from './nursing_model.mjs?v=2';
-import { listCases, listEntries, getCase, saveCase, saveEntry, dayAppointments, saveAppointment, listRevisions } from './nursing_store.js?v=2';
+import { CASE_STATES, NOTE_FORMATS, APPOINTMENT_STATES, VITAL_FIELDS, calculateBMI, withDerivedVitals, escapeHtml as e, isoToLocalInput } from './nursing_model.mjs?v=3';
+import { listCases, listEntries, getCase, saveCase, saveEntry, listAllVitals, dayAppointments, saveAppointment, listRevisions } from './nursing_store.js?v=3';
 const root=document.querySelector('#nursingRoot'),dialog=document.querySelector('#nursingDialog'),body=document.querySelector('#nursingDialogBody'),status=document.querySelector('#nursingStatus');
-const graphState={primary:"temperature",secondary:"pulse",range:"all"};
+const graphState={primary:"temperature"};
+let allVitals=[],vitalsCaseId="";
 let cases=[],caseCursor=null,casesMore=false,selected=null,entries=[],entryCursor=null,entriesMore=false,section='notes',appointmentDay=isoToLocalInput().slice(0,10),viewToken=0,busy=false;
 const dateText=value=>new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
 const options=(items,value)=>items.map(item=>`<option ${item===value?'selected':''}>${e(item)}</option>`).join('');
@@ -40,22 +41,23 @@ function renderCases(){
 }
 async function showCase(id,more=false){
  const token=++viewToken;message('');if(!more)root.innerHTML='<p class="nursing-empty">記録を読み込み中…</p>';
- const [item,page]=await Promise.all([getCase(id),listEntries(id,more?entryCursor:null)]);if(token!==viewToken)return;
+ const [item,page,vitalRows]=await Promise.all([getCase(id),listEntries(id,more?entryCursor:null),section==='vitals'&&!more?listAllVitals(id):Promise.resolve(null)]);if(token!==viewToken)return;
+ if(vitalRows){allVitals=vitalRows;vitalsCaseId=id;}else if(vitalsCaseId!==id){allVitals=[];vitalsCaseId='';}
  selected=item;entries=more?[...entries,...page.rows]:page.rows;entryCursor=page.cursor;entriesMore=page.more;renderCase();
 }
 function noteHtml(item){const keys=item.format==='SOAP'?[['s','S：主観的情報'],['o','O：客観的情報'],['a','A：アセスメント'],['p','P：計画']]:item.format==='DAR'?[['d','D：データ'],['action','A：行動'],['response','R：反応']]:[['body','記録内容']];return keys.filter(([k])=>item[k]).map(([key,title])=>`<h4>${title}</h4><div class="nursing-detail">${e(item[key])}</div>`).join('');}
-function vitalHtml(item){return `<div class="nursing-vitals">${VITAL_FIELDS.filter(([k])=>item[k]!==null&&item[k]!==undefined).map(([k,label,unit])=>`<span><small>${label}</small><strong>${e(formatVital(k,item[k]))} ${unit}</strong></span>`).join('')}</div>${item.memo?`<p class="nursing-detail">${e(item.memo)}</p>`:''}`;}
+function vitalHtml(item){item=withDerivedVitals(item);return `<div class="nursing-vitals">${VITAL_FIELDS.filter(([k])=>item[k]!==null&&item[k]!==undefined).map(([k,label,unit])=>`<span><small>${label}</small><strong>${e(formatVital(k,item[k]))} ${unit}</strong></span>`).join('')}</div>${item.memo?`<p class="nursing-detail">${e(item.memo)}</p>`:''}`;}
 function renderCase(){
  const item=selected;root.innerHTML=`${button('← 事例一覧','caseBack')}<section class="nursing-card"><div class="nursing-toolbar"><div><span class="nursing-chip">${e(item.state)}</span><h3>${e(item.name)}</h3><p>${e([item.age!==''?`${item.age}歳`:'',item.sex,item.ward].filter(Boolean).join('・'))}</p></div>${button('基本情報を編集','editCase')}</div><details><summary>基本情報・服薬・メモ</summary>${[['reason','主な訴え・目的'],['history','既往歴・経過'],['allergies','アレルギー'],['medications','服薬メモ'],['memo','メモ']].map(([k,label])=>`<h4>${label}</h4><p class="nursing-detail">${e(item[k]||'未記入')}</p>`).join('')}</details></section><div class="nursing-tabs">${button('看護記録','notesTab')}${button('測定値','vitalsTab')}${button('受診予約','appointmentsTab')}</div><div id="caseSection"></div>`;
  root.querySelector('#caseBack').onclick=renderCases;root.querySelector('#editCase').onclick=()=>caseForm(item);
- for(const key of ['notes','vitals','appointments']){root.querySelector(`#${key}Tab`).classList.toggle('active',section===key);root.querySelector(`#${key}Tab`).onclick=()=>{section=key;renderCase();};}
+ for(const key of ['notes','vitals','appointments']){root.querySelector(`#${key}Tab`).classList.toggle('active',section===key);root.querySelector(`#${key}Tab`).onclick=()=>{section=key;if(key==='vitals')safe(()=>showCase(selected.id));else renderCase();};}
  const pane=root.querySelector('#caseSection');
  if(section==='appointments'){pane.innerHTML=`<p>この事例の予約を登録できます。予約一覧では日付を切り替えて確認できます。</p>${button('受診予約を登録','newAppointment',true)} ${button('受診予約一覧へ','openAppointments')}`;pane.querySelector('#newAppointment').onclick=()=>appointmentForm();pane.querySelector('#openAppointments').onclick=()=>safe(showAppointments);return;}
  const rows=entries.filter(row=>row.kind===(section==='notes'?'note':'vitals'));
  pane.innerHTML=`${section==='vitals'?'<div id="vitalCharts"></div>':''}<div class="nursing-toolbar"><h3>${section==='notes'?'看護記録':'測定値'} <small>読み込み済み${rows.length}件</small></h3>${button(section==='notes'?'記録を追加':'測定値を追加','newEntry',true)}</div>${rows.length?rows.map(row=>`<article class="nursing-card"><div class="nursing-toolbar"><strong>${dateText(row.occurredAt)}</strong><div class="nursing-actions"><button class="nursing-button" data-edit="${e(row.id)}">訂正</button>${row.revision>1?`<button class="nursing-button" data-history="${e(row.id)}">訂正履歴</button>`:''}</div></div><p class="nursing-meta">${e(row.kind==='note'?`${row.format}・記録者：${row.author}`:'測定値')}・第${row.revision||1}版</p>${row.kind==='note'?noteHtml(row):vitalHtml(row)}</article>`).join(''):'<p class="nursing-empty">まだ記録がありません。</p>'}${entriesMore?button('過去の記録をさらに50件読み込む','moreEntries'):''}`;
  if(section==='vitals'){
   const charts=pane.querySelector('#vitalCharts');
-  const paintCharts=()=>{charts.innerHTML=renderVitalCharts(entries,graphState);setupVitalCharts(charts,graphState,paintCharts);};paintCharts();
+  const paintCharts=()=>{charts.innerHTML=renderVitalCharts(allVitals,graphState);setupVitalCharts(charts,graphState,paintCharts);};paintCharts();
  }
  pane.querySelector('#newEntry').onclick=()=>entryForm();pane.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>entryForm(entries.find(row=>row.id===b.dataset.edit)));
  pane.querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>safe(()=>showHistory(b.dataset.history)));
@@ -66,8 +68,12 @@ function entryForm(item={}){
  const kind=item.kind||(section==='vitals'?'vitals':'note');let currentFormat=item.format||'SOAP';
  const common=field('記録日時（日本時間）','occurredAt',isoToLocalInput(item.occurredAt),'datetime-local',true);
  const noteFields=format=>format==='SOAP'?area('S：主観的情報','s',item.s,5000)+area('O：客観的情報','o',item.o,5000)+area('A：アセスメント','a',item.a,5000)+area('P：計画','p',item.p,5000):format==='DAR'?area('D：データ','d',item.d,5000)+area('A：行動','action',item.action,5000)+area('R：反応','response',item.response,5000):area('記録内容','body',item.body,5000);
- const contents=kind==='note'?`${field('記録者','author',item.author||'2510044','text',true)}${select('形式','format',NOTE_FORMATS,currentFormat)}<div id="noteFields" class="nursing-form">${noteFields(currentFormat)}</div>`:`<div class="nursing-fields">${VITAL_FIELDS.map(([k,label,unit])=>`<label>${label}（${unit}）<input name="${k}" type="number" min="0" step="${k==='temperature'?'0.1':'any'}" value="${e(item[k]===null||item[k]===undefined?'':formatVital(k,item[k]))}"></label>`).join('')}</div>${area('測定時の様子・メモ','memo',item.memo,2000)}`;
+ const contents=kind==='note'?`${field('記録者','author',item.author||'2510044','text',true)}${select('形式','format',NOTE_FORMATS,currentFormat)}<div id="noteFields" class="nursing-form">${noteFields(currentFormat)}</div>`:`<div class="nursing-fields">${VITAL_FIELDS.filter(([k])=>k!=='bmi').map(([k,label,unit])=>`<label>${label}（${unit}）<input name="${k}" type="number" min="0" step="${k==='temperature'?'0.1':'any'}" value="${e(item[k]===null||item[k]===undefined?'':formatVital(k,item[k]))}"></label>`).join('')}</div><p class="nursing-bmi-output">BMI：<output id="bmiPreview" aria-live="polite">—</output><small>体重（kg）÷ 身長（m）の2乗</small></p>${area('測定時の様子・メモ','memo',item.memo,2000)}`;
  openDialog(item.id?'記録を訂正（以前の内容は履歴に保存）':kind==='note'?'看護記録を追加':'測定値を追加',form(common+contents),async data=>{await saveEntry(selected.id,data,kind,item.id,Number(item.revision||1));await showCase(selected.id);});
+ if(kind==='vitals'){
+  const updateBMI=()=>{const value=calculateBMI(body.querySelector('[name=height]').value,body.querySelector('[name=weight]').value);body.querySelector('#bmiPreview').textContent=value===null?'身長・体重を入力してください':formatVital('bmi',value);};
+  body.querySelector('[name=height]').addEventListener('input',updateBMI);body.querySelector('[name=weight]').addEventListener('input',updateBMI);updateBMI();
+ }
  if(kind==='note')body.querySelector('[name=format]').onchange=event=>{
   body.querySelectorAll('#noteFields textarea').forEach(node=>{item[node.name]=node.value;});currentFormat=event.target.value;body.querySelector('#noteFields').innerHTML=noteFields(currentFormat);
  };

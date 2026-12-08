@@ -1,6 +1,6 @@
 import { db, auth } from './common.js?owner=20261201-18';
 import { collection, doc, getDocFromServer, getDocs, query, orderBy, limit, startAfter, where, setDoc, runTransaction, serverTimestamp } from './owner_firestore.js?owner=20261201-18';
-import { caseData, noteData, vitalData, appointmentData } from './nursing_model.mjs?v=2';
+import { caseData, noteData, vitalData, appointmentData } from './nursing_model.mjs?v=3';
 function owner() {if(auth.currentUser?.uid!=='caremate-2510044')throw Error('2510044専用の機能です。');}
 const cases=()=>collection(db,'nursingCases');
 async function page(ref,cursor=null,filters=[]) {
@@ -9,6 +9,16 @@ async function page(ref,cursor=null,filters=[]) {
 }
 export function listCases(cursor) {return page(cases(),cursor);}
 export function listEntries(id,cursor) {return page(collection(db,'nursingCases',id,'entries'),cursor);}
+// Read the complete vital history in bounded pages, without a date cutoff.
+export async function listAllVitals(id) {
+ owner();const ref=collection(db,'nursingCases',id,'entries');let cursor=null;const rows=[];
+ do {
+  const snapshot=await getDocs(query(ref,where('kind','==','vitals'),...(cursor?[startAfter(cursor)]:[]),limit(500)));
+  rows.push(...snapshot.docs.map(row=>({id:row.id,...row.data()})));
+  cursor=snapshot.size===500?snapshot.docs.at(-1):null;
+ } while(cursor);
+ return rows;
+}
 // A day-filtered query does not require a composite index: sort the small page locally.
 export async function dayAppointments(day) {
  owner();const snap=await getDocs(query(collection(db,'nursingAppointments'),where('day','==',day),limit(100)));

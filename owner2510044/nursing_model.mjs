@@ -31,12 +31,19 @@ export function noteData(input) {
  if(fields.reduce((sum,key)=>sum+result[key].length,0)>12000)throw Error('記録内容は合計12,000文字以内にしてください。');
  return result;
 }
-export const VITAL_FIELDS=Object.freeze([['temperature','体温','℃'],['pulse','脈拍','回/分'],['respiration','呼吸数','回/分'],['systolic','収縮期血圧','mmHg'],['diastolic','拡張期血圧','mmHg'],['spo2','SpO₂','%'],['weight','体重','kg']]);
+export const VITAL_FIELDS=Object.freeze([['temperature','体温','℃'],['pulse','脈拍','回/分'],['respiration','呼吸数','回/分'],['systolic','収縮期血圧','mmHg'],['diastolic','拡張期血圧','mmHg'],['spo2','SpO₂','%'],['height','身長','cm'],['weight','体重','kg'],['bmi','BMI','']]);
+export function calculateBMI(heightCm,weightKg) {
+ const height=Number(heightCm),weight=Number(weightKg);
+ if(!Number.isFinite(height)||!Number.isFinite(weight)||height<=0||weight<=0)return null;
+ const bmi=weight/((height/100)**2);
+ return Number.isFinite(bmi)?bmi:null;
+}
+export function withDerivedVitals(row) {return {...row,bmi:calculateBMI(row.height,row.weight)};}
 export function vitalData(input) {
  const result={kind:'vitals',occurredAt:localInputToIso(input.occurredAt),memo:text(input.memo,2000)};
  let count=0;
- for(const [key,label] of VITAL_FIELDS){const raw=String(input[key]??'').trim();if(!raw){result[key]=null;continue;}const value=Number(raw);if(!Number.isFinite(value)||value<0)throw Error(`${label}は0以上の数値で入力してください。`);if(key==='spo2'&&value>100)throw Error('SpO₂は0〜100で入力してください。');result[key]=value;count++;}
- if(!count)throw Error('測定値を1つ以上入力してください。');return result;
+ for(const [key,label] of VITAL_FIELDS.filter(([key])=>key!=='bmi')){const raw=String(input[key]??'').trim();if(!raw){result[key]=null;continue;}const value=Number(raw);if(!Number.isFinite(value)||value<0)throw Error(`${label}は0以上の数値で入力してください。`);if(key==='spo2'&&value>100)throw Error('SpO₂は0〜100で入力してください。');if(key==='height'&&value===0)throw Error('身長は0より大きい数値で入力してください。');result[key]=value;count++;}
+ if(!count)throw Error('測定値を1つ以上入力してください。');result.bmi=calculateBMI(result.height,result.weight);return result;
 }
 export function appointmentData(input) {
  return {caseId:required(input.caseId,'事例',100),occurredAt:localInputToIso(input.occurredAt),department:text(input.department,100),title:required(input.title,'予約内容',200),memo:text(input.memo,2000),status:choice(input.status,APPOINTMENT_STATES,'予約状況')};
