@@ -1,6 +1,6 @@
 import { db, auth } from './common.js?owner=20261201-18';
 import { collection, doc, getDocFromServer, getDocs, query, orderBy, limit, startAfter, where, setDoc, runTransaction, serverTimestamp } from './owner_firestore.js?owner=20261201-18';
-import { caseData, noteData, vitalData, appointmentData } from './nursing_model.mjs?v=1';
+import { caseData, noteData, vitalData, appointmentData } from './nursing_model.mjs?v=2';
 function owner() {if(auth.currentUser?.uid!=='caremate-2510044')throw Error('2510044専用の機能です。');}
 const cases=()=>collection(db,'nursingCases');
 async function page(ref,cursor=null,filters=[]) {
