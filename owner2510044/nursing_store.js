@@ -51,3 +51,11 @@ export async function saveAppointment(input,id='') {
  await setDoc(ref,{...data,caseName:parent.name,day:input.occurredAt.slice(0,10),updatedAt:serverTimestamp(),...(!id?{createdAt:serverTimestamp()}: {})},{merge:true});return ref.id;
 }
 export async function listRevisions(caseId,id){return page(collection(db,'nursingCases',caseId,'entries',id,'revisions'));}
+
+export async function loadNursingExport(id) {
+ owner();
+ const readAll=async(ref,filters=[])=>{let cursor=null;const rows=[];do{const snap=await getDocs(query(ref,...filters,...(cursor?[startAfter(cursor)]:[]),limit(500)));rows.push(...snap.docs.map(row=>({id:row.id,...row.data()})));cursor=snap.size===500?snap.docs.at(-1):null;}while(cursor);return rows;};
+ const [patient,entries,appointments]=await Promise.all([getCase(id),readAll(collection(db,'nursingCases',id,'entries')),readAll(collection(db,'nursingAppointments'),[where('caseId','==',id)])]);
+ const chronological=(a,b)=>String(a.occurredAt||'').localeCompare(String(b.occurredAt||''));
+ return {patient,entries:entries.sort(chronological),appointments:appointments.sort(chronological)};
+}

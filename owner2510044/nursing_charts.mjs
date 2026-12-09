@@ -13,7 +13,7 @@ export function seriesSegments(rows,key) {
  if(current.length)segments.push(current);return segments;
 }
 const stamp=value=>new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
-function chart(rows,key,index) {
+export function chart(rows,key,index,{bounds=null}={}) {
  const [,label,unit]=VITAL_FIELDS.find(([field])=>field===key);
  const groups=seriesSegments(rows,key),points=groups.flat(),color=COLORS[key];
  if(!points.length)return `<section class="nursing-chart-panel"><h4>${label}${unit?`（${unit}）`:''}</h4><p class="nursing-empty">この期間の測定値はありません。</p></section>`;
@@ -21,7 +21,7 @@ function chart(rows,key,index) {
  const times=rows.map(row=>Date.parse(row.occurredAt)),minTime=Math.min(...times),maxTime=Math.max(...times);
  const minValue=Math.min(...points.map(p=>p.value)),maxValue=Math.max(...points.map(p=>p.value));
  const padding=Math.max((maxValue-minValue)*.15,key==='temperature'?.2:1);
- const low=Math.max(0,minValue-padding),high=maxValue+padding;
+ const low=bounds?.low ?? Math.max(0,minValue-padding),high=bounds?.high ?? maxValue+padding;
  const x=time=>left+(maxTime===minTime?.5:(time-minTime)/(maxTime-minTime))*pw;
  const y=value=>top+ph-(value-low)/(high-low)*ph;
  const ticks=Array.from({length:4},(_,i)=>{const value=low+(high-low)*i/3,cy=y(value);return `<line x1="${left}" y1="${cy}" x2="${width-right}" y2="${cy}" class="nursing-chart-grid"/><text x="${left-9}" y="${cy+4}" text-anchor="end">${e(['temperature','bmi'].includes(key)?value.toFixed(1):Number(value.toFixed(1)))}</text>`;}).join('');

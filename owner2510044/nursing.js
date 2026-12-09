@@ -1,7 +1,8 @@
-import { formatVital, renderVitalCharts, setupVitalCharts } from "./nursing_charts.mjs?v=2";
+import { openNursingReport } from "./nursing_report.mjs?v=1";
+import { formatVital, renderVitalCharts, setupVitalCharts } from "./nursing_charts.mjs?v=3";
 import { initializePage, setupTheme } from './common.js?owner=20261201-18';
 import { CASE_STATES, NOTE_FORMATS, APPOINTMENT_STATES, VITAL_FIELDS, calculateBMI, withDerivedVitals, escapeHtml as e, isoToLocalInput } from './nursing_model.mjs?v=3';
-import { listCases, listEntries, getCase, saveCase, saveEntry, listAllVitals, dayAppointments, saveAppointment, listRevisions } from './nursing_store.js?v=3';
+import { listCases, listEntries, getCase, saveCase, saveEntry, listAllVitals, loadNursingExport, dayAppointments, saveAppointment, listRevisions } from './nursing_store.js?v=4';
 const root=document.querySelector('#nursingRoot'),dialog=document.querySelector('#nursingDialog'),body=document.querySelector('#nursingDialogBody'),status=document.querySelector('#nursingStatus');
 const graphState={primary:"temperature"};
 let allVitals=[],vitalsCaseId="";
@@ -48,7 +49,11 @@ async function showCase(id,more=false){
 function noteHtml(item){const keys=item.format==='SOAP'?[['s','S：主観的情報'],['o','O：客観的情報'],['a','A：アセスメント'],['p','P：計画']]:item.format==='DAR'?[['d','D：データ'],['action','A：行動'],['response','R：反応']]:[['body','記録内容']];return keys.filter(([k])=>item[k]).map(([key,title])=>`<h4>${title}</h4><div class="nursing-detail">${e(item[key])}</div>`).join('');}
 function vitalHtml(item){item=withDerivedVitals(item);return `<div class="nursing-vitals">${VITAL_FIELDS.filter(([k])=>item[k]!==null&&item[k]!==undefined).map(([k,label,unit])=>`<span><small>${label}</small><strong>${e(formatVital(k,item[k]))} ${unit}</strong></span>`).join('')}</div>${item.memo?`<p class="nursing-detail">${e(item.memo)}</p>`:''}`;}
 function renderCase(){
- const item=selected;root.innerHTML=`${button('← 事例一覧','caseBack')}<section class="nursing-card"><div class="nursing-toolbar"><div><span class="nursing-chip">${e(item.state)}</span><h3>${e(item.name)}</h3><p>${e([item.age!==''?`${item.age}歳`:'',item.sex,item.ward].filter(Boolean).join('・'))}</p></div>${button('基本情報を編集','editCase')}</div><details><summary>基本情報・服薬・メモ</summary>${[['reason','主な訴え・目的'],['history','既往歴・経過'],['allergies','アレルギー'],['medications','服薬メモ'],['memo','メモ']].map(([k,label])=>`<h4>${label}</h4><p class="nursing-detail">${e(item[k]||'未記入')}</p>`).join('')}</details></section><div class="nursing-tabs">${button('看護記録','notesTab')}${button('測定値','vitalsTab')}${button('受診予約','appointmentsTab')}</div><div id="caseSection"></div>`;
+ const item=selected;root.innerHTML=`${button('← 事例一覧','caseBack')}<section class="nursing-card"><div class="nursing-toolbar"><div><span class="nursing-chip">${e(item.state)}</span><h3>${e(item.name)}</h3><p>${e([item.age!==''?`${item.age}歳`:'',item.sex,item.ward].filter(Boolean).join('・'))}</p></div><div class="nursing-actions">${button('PDF出力','exportNursing')}${button('基本情報を編集','editCase')}</div></div><details><summary>基本情報・服薬・メモ</summary>${[['reason','主な訴え・目的'],['history','既往歴・経過'],['allergies','アレルギー'],['medications','服薬メモ'],['memo','メモ']].map(([k,label])=>`<h4>${label}</h4><p class="nursing-detail">${e(item[k]||'未記入')}</p>`).join('')}</details></section><div class="nursing-tabs">${button('看護記録','notesTab')}${button('測定値','vitalsTab')}${button('受診予約','appointmentsTab')}</div><div id="caseSection"></div>`;
+ root.querySelector('#exportNursing').onclick=async event=>{
+  const button=event.currentTarget,caseId=selected.id;button.disabled=true;message('PDF出力用に全履歴を読み込んでいます…');
+  try{const data=await loadNursingExport(caseId);message('');openNursingReport(data);}catch(error){message(error.message||'PDF出力用のデータを取得できませんでした。',true);}finally{button.disabled=false;}
+ };
  root.querySelector('#caseBack').onclick=renderCases;root.querySelector('#editCase').onclick=()=>caseForm(item);
  for(const key of ['notes','vitals','appointments']){root.querySelector(`#${key}Tab`).classList.toggle('active',section===key);root.querySelector(`#${key}Tab`).onclick=()=>{section=key;if(key==='vitals')safe(()=>showCase(selected.id));else renderCase();};}
  const pane=root.querySelector('#caseSection');
