@@ -1,8 +1,11 @@
+import {callCareMate} from '../backend_client.js?v=20261201-owner1';
+import {mergeApprovedUsers} from './approved_users.mjs?v=1';
 import {
   db,
   realtimeDb,
   functions,
   auth,
+  studentNumber as currentStudentNumber,
   setupTheme,
   initializePage,
   loadProfileImage,
@@ -77,6 +80,7 @@ const filteredUserCount = document.getElementById("filteredUserCount");
 const userList = document.getElementById("userList");
 
 let users = [];
+let approvedAccounts = [];
 
 let presenceStatuses = {};
 
@@ -131,11 +135,11 @@ await initializePage([
 await initializeDeviceRiskSummariesIfAuthorized();
 
 if (departmentFilter) {
-  departmentFilter.value = adminScope.major || adminScope.department || "";
+  departmentFilter.value = "";
 }
 
 if (gradeFilter) {
-  gradeFilter.value = adminScope.grade || "";
+  gradeFilter.value = "";
 }
 
 startUsersListener();
@@ -150,13 +154,9 @@ renderUsers();
 
 async function loadUsers() {
   try {
-    const snapshot = await getDocs(collection(db, "users"));
-
-    users = snapshot.docs.map((userDoc) => ({
-      id: userDoc.id,
-      ...userDoc.data(),
-    }));
-
+    const [snapshot,response] = await Promise.all([getDocs(collection(db, 'users')),callCareMate('adminListCareMateAccounts')]);
+    approvedAccounts = response.data?.accounts || [];
+    users = mergeApprovedUsers(approvedAccounts,snapshot.docs.map(row=>({id:row.id,...row.data()})));
     renderUsers();
   } catch (error) {
     console.error("ユーザー取得エラー:", error);
@@ -179,11 +179,7 @@ function startUsersListener() {
   stopUsersListener = onSnapshot(
     collection(db, "users"),
     (snapshot) => {
-      users = snapshot.docs.map((userDoc) => ({
-        id: userDoc.id,
-        ...userDoc.data(),
-      }));
-
+      users = mergeApprovedUsers(approvedAccounts,snapshot.docs.map(row=>({id:row.id,...row.data()})));
       renderUsers();
     },
     (error) => {
@@ -280,6 +276,9 @@ function setupEvents() {
 
   if (userList) {
     userList.addEventListener("click", async (event) => {
+      const approved=event.target.closest('[data-approved-account]');
+      if(approved){showApprovedAccount(approved.dataset.approvedAccount);return;}
+
       const updateButton = event.target.closest(
         ".admin-user-update-check-button",
       );
@@ -574,7 +573,6 @@ function getFilteredUsers() {
     const matchesStatus = !selectedStatus || statusKey === selectedStatus;
 
     return (
-      matchesAdminScope(user, adminScope) &&
       matchesKeyword &&
       matchesDepartment &&
       matchesGrade &&
@@ -614,6 +612,8 @@ function compareUsers(userA, userB) {
 }
 
 function createUserHtml(user) {
+  if(user._directoryOnly)return createApprovedAccountCard(user);
+
   const presenceEntries = normalizePresenceDevices(
     presenceStatuses[user.id],
     presenceDisplayOptions(),
@@ -1239,7 +1239,7 @@ function updateSummary() {
   }
 
   if (offlineUserCount) {
-    offlineUserCount.textContent = `${offlineCount + unknownCount}人`;
+    offlineUserCount.textContent = `${offlineCount}人`;
 
     offlineUserCount.title = `オフライン ${offlineCount}人 / 接続履歴なし ${unknownCount}人`;
   }
@@ -1424,3 +1424,16 @@ window.addEventListener("beforeunload", () => {
     stopUsersListener();
   }
 });
+
+function createApprovedAccountCard(user){
+ const mode=user.experienceMode==='study-only'?'勉強のみ':'課題連携あり';
+ return `<article class="admin-user-item"><div class="admin-user-main"><div class="admin-user-title"><strong>${escapeHtml(user.id)} / ${escapeHtml(user.name)}</strong><span class="admin-user-status">利用許可あり</span></div><p class="admin-user-affiliation">${escapeHtml([getUserDepartment(user),formatAcademicGrade(user.grade)].filter(Boolean).join('・'))}</p><p>${user.role==='admin'?'管理者':'学生'} ・ ${mode}</p></div><div class="admin-user-item-actions"><button type="button" class="btn btn-primary" data-approved-account="${escapeHtml(user.id)}">登録情報を見る</button></div></article>`;
+}
+function showApprovedAccount(number){
+ const user=users.find(row=>row.id===number);if(!user)return;
+ document.getElementById('approvedAccountDialog')?.remove();
+ const dialog=document.createElement('dialog');dialog.id='approvedAccountDialog';dialog.style.cssText='width:min(480px,calc(100vw - 32px));max-height:85dvh;overflow:auto;box-sizing:border-box;border:1px solid var(--border,#888);border-radius:20px;padding:24px;background:var(--card,#fff);color:var(--text,#222)';
+ const rows=[['学籍番号',user.id],['氏名',user.name],['権限',user.role==='admin'?'管理者':'学生'],['所属',getUserDepartment(user)||'未登録'],['学年',formatAcademicGrade(user.grade)],['利用許可','有効'],['利用モード',user.experienceMode==='study-only'?'勉強のみ':'課題連携あり'],['manabaパスワード',user.hasManabaPassword?'登録済み':'未登録'],['manaba認証',user.manabaVerified?'確認済み':'未確認'],['課題通知',user.assignmentNotifications?'オン':'オフ']];
+ dialog.innerHTML=`<h2>登録情報</h2><dl>${rows.map(([label,value])=>`<div style="padding:10px 0;border-bottom:1px solid var(--border,#888);overflow-wrap:anywhere"><dt style="font-size:.8rem;opacity:.75">${escapeHtml(label)}</dt><dd style="margin:3px 0 0">${escapeHtml(value||'未登録')}</dd></div>`).join('')}</dl>${user.id!==currentStudentNumber&&(currentStudentNumber==='2510044'||user.role!=='admin')?`<a class="btn" href="account_password_admin.html?studentNumber=${encodeURIComponent(user.id)}">パスワード再設定</a>`:''}<button type="button" class="btn" id="closeApprovedAccount">閉じる</button>`;
+ document.body.append(dialog);dialog.querySelector('#closeApprovedAccount').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+}

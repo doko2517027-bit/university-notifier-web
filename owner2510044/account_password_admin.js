@@ -7,7 +7,9 @@ try{
  const {data}=await callCareMate('adminListCareMateAccounts');
  select.replaceChildren();
  for(const item of data.accounts.filter(item=>item.active&&item.studentNumber!==studentNumber&&(data.currentStudentNumber==='2510044'||item.role!=='admin'))){const option=document.createElement('option');option.value=item.studentNumber;option.textContent=`${item.studentNumber}　${item.name}`;select.append(option);}
- if([...select.options].some(item=>item.value==='2510058'))select.value='2510058';
+ const requested=new URLSearchParams(location.search).get('studentNumber')||'2510058';
+ if([...select.options].some(item=>item.value===requested))select.value=requested;
+ else if(new URLSearchParams(location.search).has('studentNumber')){select.selectedIndex=-1;save.disabled=true;status.textContent='このアカウントのパスワードを変更する権限がありません。';}
  if(!select.options.length){save.disabled=true;status.textContent='変更できるアカウントはありません。';}
 }catch{save.disabled=true;status.textContent='アカウントを読み込めませんでした。画面を開き直してください。';}
 form.onsubmit=async event=>{

@@ -48,7 +48,7 @@
 
       <h1>ユーザー管理</h1>
 
-      <p>学生情報・利用状況・アカウント管理</p>
+      <p>現在利用が許可されている全アカウント</p>
     </header>
 
     <div class="card setting-card">
@@ -64,7 +64,7 @@
 
     <div class="admin-user-summary-grid">
       <div class="card setting-card admin-user-summary-card primary-admin-only" hidden>
-        <small>登録ユーザー</small>
+        <small>許可中のアカウント</small>
 
         <strong id="userTotalCount"> -- </strong>
       </div>
@@ -82,12 +82,13 @@
       </div>
 
       <div class="card setting-card admin-user-summary-card">
-        <small>オフライン</small>
+        <small>オフライン（確認済み）</small>
 
         <strong id="offlineUserCount"> -- </strong>
       </div>
     </div>
 
+    <p class="card setting-card">接続状態は確認できる記録のみを集計します。接続情報がない学生をオフラインとは判定しません。</p>
     <h2>🔍 学生検索</h2>
 
     <div class="card setting-card">
@@ -100,7 +101,7 @@
       <input
         id="userSearchInput"
         type="search"
-        placeholder="例：2510000"
+        placeholder="学籍番号・氏名で検索"
         autocomplete="off"
       />
 

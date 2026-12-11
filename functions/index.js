@@ -353,6 +353,10 @@ exports.adminListCareMateAccounts = onCall(CALL_OPTIONS, async (request) => {
       role: access.role === "admin" ? "admin" : "member",
       active: access.active === true,
       hasManabaPassword: user.data()?.manabaCredentialConfigured === true,
+      department: String(user.data()?.department || ''), major: String(user.data()?.major || ''), grade: String(user.data()?.grade || ''),
+      manabaVerified: user.data()?.manabaVerified === true,
+      assignmentNotifications: access.experienceMode !== 'study-only' && user.data()?.notificationSettings?.assignment !== false,
+      lastLoginAt: user.data()?.lastLoginAt?.toDate?.()?.toISOString?.() || null,
       experienceMode: access.experienceMode === "study-only" ? "study-only" : access.experienceMode === "pending" ? "pending" : "assignments",
     };
   }));
