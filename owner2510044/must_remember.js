@@ -1,9 +1,9 @@
-import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261201-18";
+import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261211-1";
 
 import {
   doc,
   getDoc,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 const themeButton = document.getElementById("themeButton");
 const topProfileImage = document.getElementById("topProfileImage");

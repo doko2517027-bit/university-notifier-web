@@ -11,7 +11,7 @@ import {
   onValue,
   onDisconnect,
   serverTimestamp as databaseServerTimestamp,
-} from "./owner_database.js?owner=20261201-18";
+} from "./owner_database.js?owner=20261211-1";
 
 import {
   getFirestore,
@@ -31,7 +31,7 @@ import {
   onSnapshot,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 import {
   initializeApp,
@@ -50,12 +50,12 @@ import {
 import {
   getFunctions,
   httpsCallable,
-} from "./owner_functions.js?owner=20261201-18";
+} from "./owner_functions.js?owner=20261211-1";
 
 import {
   registerDevicePushSubscription,
   requestPushPermissionWithEducation,
-} from "./push_subscription.js?owner=20261201-18";
+} from "./push_subscription.js?owner=20261211-1";
 
 import {
   DEVICE_TOUCH_LAST_SUCCESS_KEY,
@@ -66,10 +66,10 @@ import {
   requiresCareMateReauthentication,
   shouldForceLogoutCareMateSession,
   shouldStartCareMateDeviceTouch,
-} from "./device_touch_controller.mjs?owner=20261201-18";
+} from "./device_touch_controller.mjs?owner=20261211-1";
 
-import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261201-18";
-import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261201-18";
+import { describePresenceDevice } from "./presence_device_label.mjs?owner=20261211-1";
+import { initializeGlobalStudyTracking } from "./study_tracking.js?owner=20261211-1";
 const firebaseConfig = {
   apiKey: "AIzaSyAEtS2NGZKqHFh29kmR9OjEpshbC1yvjFY",
   authDomain: "universitynotifier-67517.firebaseapp.com",
@@ -831,7 +831,7 @@ function ensureCalendarNavTab() {
 
 function ensureOwnerAdminNavTab() {
   document.querySelectorAll('.bottom-nav a[href="requests.html"]').forEach(link => link.remove());
-  if (studentNumber !== "2510044") return;
+  if (!["2510044","2510058"].includes(studentNumber)) return;
   for (const nav of document.querySelectorAll(".bottom-nav")) {
     if (!nav.querySelector('a[href="nursing.html"]')) {
       const nursing = document.createElement('a');

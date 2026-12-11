@@ -1,12 +1,12 @@
-import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261201-18";
+import { db, setupTheme, initializePage, loadProfileImage } from "./common.js?owner=20261211-1";
 
 import {
   doc,
   getDoc,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
-import { reportWrongAnswer } from "./question_report.js?owner=20261201-18";
-import { recordCorrectAnswer } from "./test_answers.js?owner=20261201-18";
+import { reportWrongAnswer } from "./question_report.js?owner=20261211-1";
+import { recordCorrectAnswer } from "./test_answers.js?owner=20261211-1";
 import {
   loadTestSession,
   createNewTestSession,
@@ -14,17 +14,17 @@ import {
   scrubberHtml,
   setupScrubber,
   finishTest,
-} from "./test_session.js?owner=20261201-18";
+} from "./test_session.js?owner=20261211-1";
 import {
   studySearchHtml,
   setupStudyTools,
-} from "./study_tools.js?owner=20261201-18";
+} from "./study_tools.js?owner=20261211-1";
 import {
   startStudyTimer,
   stopExamStudyTimer,
   markQuestionShown,
   recordQuestionAttempt,
-} from "./study_tracking.js?owner=20261201-18";
+} from "./study_tracking.js?owner=20261211-1";
 
 const themeButton = document.getElementById("themeButton");
 const topProfileImage = document.getElementById("topProfileImage");

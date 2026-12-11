@@ -6,6 +6,10 @@
       "2510044": {
         ".read": "auth != null && auth.uid === 'caremate-2510044' && auth.token.studentNumber === '2510044'",
         ".write": "auth != null && auth.uid === 'caremate-2510044' && auth.token.studentNumber === '2510044'"
+      },
+      "2510058": {
+        ".read": "auth != null && auth.uid === 'caremate-2510058' && auth.token.studentNumber === '2510058'",
+        ".write": "auth != null && auth.uid === 'caremate-2510058' && auth.token.studentNumber === '2510058'"
       }
     }
   }

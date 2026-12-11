@@ -6,7 +6,7 @@ import {
   deleteDoc,
   serverTimestamp,
   runTransaction,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 const HEARTBEAT_MS = 120_000;
 const IDLE_MS = 10 * 60_000;

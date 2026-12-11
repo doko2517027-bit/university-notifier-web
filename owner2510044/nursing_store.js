@@ -1,7 +1,8 @@
-import { db, auth } from './common.js?owner=20261201-18';
-import { collection, doc, getDocFromServer, getDocs, query, orderBy, limit, startAfter, where, setDoc, runTransaction, serverTimestamp } from './owner_firestore.js?owner=20261201-18';
+import { legacyNumber } from './legacy_identity.js?v=1';
+import { db, auth } from './common.js?owner=20261211-1';
+import { collection, doc, getDocFromServer, getDocs, query, orderBy, limit, startAfter, where, setDoc, runTransaction, serverTimestamp } from './owner_firestore.js?owner=20261211-1';
 import { caseData, noteData, vitalData, appointmentData } from './nursing_model.mjs?v=3';
-function owner() {if(auth.currentUser?.uid!=='caremate-2510044')throw Error('2510044専用の機能です。');}
+function owner() {legacyNumber();}
 const cases=()=>collection(db,'nursingCases');
 async function page(ref,cursor=null,filters=[]) {
  owner();const snapshot=await getDocs(query(ref,...filters,orderBy('occurredAt','desc'),...(cursor?[startAfter(cursor)]:[]),limit(50)));
@@ -41,8 +42,8 @@ export async function saveEntry(caseId,input,kind,id='',expectedRevision=0) {
   if(id&&(!old.exists()||old.data().kind!==kind))throw Error('記録が見つかりません。');
   if(id&&Number(old.data().revision||1)!==expectedRevision)throw Error('別の画面で変更されています。再読み込みしてから編集してください。');
   const previous=old?.data();
-  if(previous)tx.set(doc(collection(db,'nursingCases',caseId,'entries',ref.id,'revisions')),{...previous,correctedAt:serverTimestamp(),legacyOwnerScope:'2510044'});
-  tx.set(ref,{...data,revision:Number(previous?.revision||0)+1,createdAt:previous?.createdAt||serverTimestamp(),updatedAt:serverTimestamp(),legacyOwnerScope:'2510044'});
+  if(previous)tx.set(doc(collection(db,'nursingCases',caseId,'entries',ref.id,'revisions')),{...previous,correctedAt:serverTimestamp(),legacyOwnerScope:legacyNumber()});
+  tx.set(ref,{...data,revision:Number(previous?.revision||0)+1,createdAt:previous?.createdAt||serverTimestamp(),updatedAt:serverTimestamp(),legacyOwnerScope:legacyNumber()});
  });return ref.id;
 }
 export async function saveAppointment(input,id='') {

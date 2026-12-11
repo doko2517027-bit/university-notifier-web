@@ -1,10 +1,10 @@
-import { db, studentNumber } from "./common.js?owner=20261201-18";
+import { db, studentNumber } from "./common.js?owner=20261211-1";
 import {
   doc,
   getDoc,
   setDoc,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 async function idFor(type, subjectId, unitId) {
   const data = new TextEncoder().encode(`${type}|${subjectId}|${unitId}`);

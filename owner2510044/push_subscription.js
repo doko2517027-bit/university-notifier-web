@@ -1,3 +1,4 @@
+import { callCareMate } from '../backend_client.js?v=20261201-owner1';
 import {
   collection,
   doc,
@@ -5,7 +6,7 @@ import {
   getDocs,
   setDoc,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 export const WEB_PUSH_PUBLIC_KEY =
   "BJk2fKTmfe7AZuXjW-IGMDyis_zN0iZ1B0oiG5MVefZ4n3W9mrBu-xBiWYjG_V6U2b5sGMuVXvKTbrwRKXSAiUs";
@@ -282,6 +283,8 @@ export async function savePushSubscription(
     },
     { merge: true },
   );
+
+  await callCareMate("ownerSyncPushSubscription", {deviceId});
 
   if (source !== "home-status-refresh") {
     window.dispatchEvent(new CustomEvent("caremate:push-registration-changed", {

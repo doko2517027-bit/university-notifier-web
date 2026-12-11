@@ -12,7 +12,16 @@ const { doc, setDoc, getDoc, getDocs, collectionGroup, query, where } = require(
       await setDoc(doc(context.firestore(), "legacyCareMate/2510044/users/2510044"), { name: "owner", legacyOwnerScope: "2510044" });
       await setDoc(doc(context.firestore(), "legacyCareMate/2510044/examSubjects/example/units/example/publishedQuestions/published"), { quiz: [], legacyOwnerScope: "2510044" });
     });
+    await environment.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), 'access/caremate-2510058'), {active:true,role:'admin'});
+      await setDoc(doc(context.firestore(), 'legacyCareMate/2510058/users/2510058'), {name:'member',legacyOwnerScope:'2510058'});
+    });
+    const member=environment.authenticatedContext('caremate-2510058',{studentNumber:'2510058'}).firestore();
+    await assertSucceeds(getDoc(doc(member,'legacyCareMate/2510058/users/2510058')));
+    await assertSucceeds(setDoc(doc(member,'legacyCareMate/2510058/system/app'),{maintenance:false}));
+    await assertFails(getDoc(doc(member,'legacyCareMate/2510044/users/2510044')));
     const owner = environment.authenticatedContext("caremate-2510044", { studentNumber: "2510044" }).firestore();
+    await assertFails(getDoc(doc(owner,'legacyCareMate/2510058/users/2510058')));
     const other = environment.authenticatedContext("caremate-2510147", { studentNumber: "2510147" }).firestore();
     const forged = environment.authenticatedContext("caremate-2510147", { studentNumber: "2510044" }).firestore();
     const anonymous = environment.unauthenticatedContext().firestore();

@@ -6,7 +6,7 @@ import {
   initializePage,
   setupOfflineAlert,
   showToast,
-} from "./common.js?owner=20261201-18";
+} from "./common.js?owner=20261211-1";
 
 import {
   doc,
@@ -15,7 +15,7 @@ import {
   deleteDoc,
   updateDoc,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 const themeButton = document.getElementById("themeButton");
 const profileImage = document.getElementById("profileImage");

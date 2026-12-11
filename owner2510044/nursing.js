@@ -1,8 +1,8 @@
 import { openNursingReport } from "./nursing_report.mjs?v=1";
 import { formatVital, renderVitalCharts, setupVitalCharts } from "./nursing_charts.mjs?v=3";
-import { initializePage, setupTheme } from './common.js?owner=20261201-18';
+import { initializePage, setupTheme } from './common.js?owner=20261211-1';
 import { CASE_STATES, NOTE_FORMATS, APPOINTMENT_STATES, VITAL_FIELDS, calculateBMI, withDerivedVitals, escapeHtml as e, isoToLocalInput } from './nursing_model.mjs?v=3';
-import { listCases, listEntries, getCase, saveCase, saveEntry, listAllVitals, loadNursingExport, dayAppointments, saveAppointment, listRevisions } from './nursing_store.js?v=4';
+import { listCases, listEntries, getCase, saveCase, saveEntry, listAllVitals, loadNursingExport, dayAppointments, saveAppointment, listRevisions } from './nursing_store.js?v=5';
 const root=document.querySelector('#nursingRoot'),dialog=document.querySelector('#nursingDialog'),body=document.querySelector('#nursingDialogBody'),status=document.querySelector('#nursingStatus');
 const graphState={primary:"temperature"};
 let allVitals=[],vitalsCaseId="";

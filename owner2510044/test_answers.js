@@ -1,5 +1,5 @@
-import { db, studentNumber } from "./common.js?owner=20261201-18";
-import { doc, setDoc, serverTimestamp } from "./owner_firestore.js?owner=20261201-18";
+import { db, studentNumber } from "./common.js?owner=20261211-1";
+import { doc, setDoc, serverTimestamp } from "./owner_firestore.js?owner=20261211-1";
 export async function recordCorrectAnswer({type, subjectId, unitId, questionId}) {
   const day = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Tokyo"}).format(new Date());
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}|${type}|${subjectId}|${unitId}|${questionId}`));

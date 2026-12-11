@@ -17,12 +17,13 @@ document.getElementById('toggleAdminRegistration').onclick=()=>message('現在�
 document.getElementById('forgotPassword').onclick=()=>message('この画面ではパスワードの再設定を受け付けていません。');
 async function enterOldCareMate(){
   const user=auth.currentUser;
-  if(user?.uid!=='caremate-2510044')throw new Error(invalid);
+  const number=user?.uid?.replace(/^caremate-/, '');
+  if(!['2510044','2510058'].includes(number)||user?.uid!==`caremate-${number}`)throw new Error(invalid);
   const token=await user.getIdTokenResult();
-  if(token.claims.studentNumber!=='2510044')throw new Error(invalid);
+  if(token.claims.studentNumber!==number)throw new Error(invalid);
   // Opening the UI needs no profile reads. Firestore rules and each protected
   // server operation still validate the allow-list when accessing actual data.
-  for(const [key,value] of Object.entries({studentNumber:'2510044',registered:'true',loggedIn:'true',migrated:'true'}))localStorage.setItem(key,value);
+  for(const [key,value] of Object.entries({studentNumber:number,registered:'true',loggedIn:'true',migrated:'true'}))localStorage.setItem(key,value);
   location.replace('owner2510044/index.html');
 }
 
@@ -48,7 +49,7 @@ login.onsubmit=async event=>{
 // Only the old CareMate UID can restore a session; a CMU session is never used here.
 void (async()=>{
   await authPersistenceReady;await auth.authStateReady();
-  if(auth.currentUser?.uid==='caremate-2510044'){
+  if(['caremate-2510044','caremate-2510058'].includes(auth.currentUser?.uid)){
     setBusy(true,'利用権限を確認しています…');
     try{await enterOldCareMate();}catch{message('ログイン情報を確認できませんでした。もう一度ログインしてください。');}finally{setBusy(false);}
   }

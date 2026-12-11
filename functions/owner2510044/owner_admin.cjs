@@ -1,12 +1,13 @@
+const { legacyNumber } = require('../legacy_scope.cjs');
 "use strict";
 const firestore = require("firebase-admin/firestore");
 const authSdk = require("firebase-admin/auth");
 const realtime = require("firebase-admin/database");
-const PREFIX = "legacyCareMate/2510044/";
-const OWNER_UID = "caremate-2510044";
+const PREFIX = () => `legacyCareMate/${legacyNumber()}/`;
+const OWNER_UID = () => `caremate-${legacyNumber()}`;
 function pathFor(path) {
   const value = String(path).replace(/^\/+/, "");
-  return value.startsWith(PREFIX) ? value : PREFIX + value;
+  return value.startsWith(PREFIX()) ? value : PREFIX() + value;
 }
 function getFirestore() {
   const db = firestore.getFirestore();
@@ -14,7 +15,7 @@ function getFirestore() {
     get(target, property) {
       if (property === "doc" || property === "collection") return path => target[property](pathFor(path));
       if (property === "collectionGroup") return name =>
-        target.collectionGroup(name).where("legacyOwnerScope", "==", "2510044");
+        target.collectionGroup(name).where("legacyOwnerScope", "==", legacyNumber());
       const value = Reflect.get(target, property, target);
       return typeof value === "function" ? value.bind(target) : value;
     },
@@ -22,7 +23,7 @@ function getFirestore() {
 }
 function getAuth() {
   const auth = authSdk.getAuth();
-  const assertOwner = uid => { if (uid !== OWNER_UID) throw new Error("2510044専用の操作です。"); };
+  const assertOwner = uid => { if (uid !== OWNER_UID()) throw new Error("2510044専用の操作です。"); };
   return new Proxy(auth, {
     get(target, property) {
       if (["getUser", "updateUser", "deleteUser", "setCustomUserClaims", "revokeRefreshTokens", "createCustomToken"].includes(property)) {
@@ -31,7 +32,7 @@ function getAuth() {
       if (property === "getUserByEmail") return async email => {
         const user = await target.getUserByEmail(email); assertOwner(user.uid); return user;
       };
-      if (property === "listUsers") return async () => ({ users: [await target.getUser(OWNER_UID)] });
+      if (property === "listUsers") return async () => ({ users: [await target.getUser(OWNER_UID())] });
       if (["createUser", "importUsers", "deleteUsers"].includes(property)) return () => {
         throw new Error("この復元環境は2510044専用です。");
       };

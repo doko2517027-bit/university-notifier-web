@@ -1,6 +1,6 @@
 "use strict";
 const crypto = require("node:crypto");
-const ROOT = "legacyCareMate/2510044";
+const { legacyNumber } = require("../legacy_scope.cjs");
 function text(value) { return String(value || "").replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim(); }
 function attrs(tag) { return Object.fromEntries([...String(tag).matchAll(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)].map(m => [m[1].toLowerCase(),m[2]??m[3]??m[4]])); }
 function links(html) { return [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)].map(m => ({...attrs(m[1]),text:text(m[2])})); }
@@ -43,11 +43,13 @@ function parseAssignments(html) {
 function createOwnerManual({db,FieldValue,HttpsError,manabaRef}) {
  let running=null;
  async function credentials() {
-  const [user,credential]=await Promise.all([db.doc("users/2510044").get(),manabaRef("2510044").get()]);const account=user.data()||{};const password=credential.data()?.password;
+ const ROOT=`legacyCareMate/${legacyNumber()}`;
+  const [user,credential]=await Promise.all([db.doc(`users/${legacyNumber()}`).get(),manabaRef(legacyNumber()).get()]);const account=user.data()||{};const password=credential.data()?.password;
   if(!account.manabaId||!password)return null;return {id:String(account.manabaId),password:String(password)};
  }
  async function verify(request) {
-  if(request.data?.studentNumber!=="2510044"||!['manaba','activeMail'].includes(request.data?.service)||!/^[a-zA-Z0-9_-]{20,100}$/.test(request.data?.requestId||""))throw new HttpsError("invalid-argument","認証対象を確認してください。");
+ const ROOT=`legacyCareMate/${legacyNumber()}`;
+  if(request.data?.studentNumber!==legacyNumber()||!['manaba','activeMail'].includes(request.data?.service)||!/^[a-zA-Z0-9_-]{20,100}$/.test(request.data?.requestId||""))throw new HttpsError("invalid-argument","認証対象を確認してください。");
   const ref=db.doc(`${ROOT}/externalAuthChecks/${request.data.requestId}`);
   const progress=async(value,message)=>ref.set({status:"running",progress:value,message,updatedAt:FieldValue.serverTimestamp()},{merge:true});
   await progress(10,"認証情報を確認しています");
@@ -57,26 +59,27 @@ function createOwnerManual({db,FieldValue,HttpsError,manabaRef}) {
     const config=await credentials();if(!config)result={configured:false,verified:false,message:"manabaパスワードを登録してください。"};
     else {const check=await manabaSession({...config,progress});result={configured:true,verified:check.verified,message:check.verified?"manaba認証に成功しました。":"manabaのIDまたはパスワードを確認してください。"};}
    }else{
-    const user=(await db.doc(`${ROOT}/users/2510044`).get()).data()||{};
+    const user=(await db.doc(`${ROOT}/users/${legacyNumber()}`).get()).data()||{};
     if(!user.activeMailPasswordEncrypted)result={configured:false,verified:false,message:"Active!Mailパスワードを登録してください。"};
     else {
      const {decryptStoredCredential}=require('./external_auth_check.js');const load=session("activemail.kagoyamail.jp");const page=await load("https://activemail.kagoyamail.jp/");const form=[...page.html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)].find(m=>/am_authpasswd/.test(m[2]));
      if(!form)throw Error("Active!Mailのログイン画面を確認できませんでした。");
      const payload=new URLSearchParams();for(const m of form[2].matchAll(/<input\b([^>]*)>/gi)){const a=attrs(m[1]);if(a.name)payload.set(a.name,a.value||"");}
-     payload.set("am_authid","2510044@sums.ac.jp");payload.set("am_authpasswd",String(decryptStoredCredential(user.activeMailPasswordEncrypted)));await progress(60,"Active!Mailで認証しています");
+     payload.set("am_authid",`${legacyNumber()}@sums.ac.jp`);payload.set("am_authpasswd",String(decryptStoredCredential(user.activeMailPasswordEncrypted)));await progress(60,"Active!Mailで認証しています");
      const response=await load(safeUrl(page.url,attrs(form[1]).action||page.url,"activemail.kagoyamail.jp"),{method:"POST",body:payload});const verified=!/name=["']am_authpasswd["']/.test(response.html)&&/<(?:frame|iframe)\b|ログアウト|logout/i.test(response.html);const challenge = !verified && /am_captcha|challenge-platform|captcha/i.test(response.html);result={configured:true,verified,requiresManualVerification:challenge,message:verified?"Active!Mail認証に成功しました。":challenge?"Active!Mail側で画像認証・ブラウザー確認が必要なため、自動確認できません。Active!Mailを直接開いて確認してください。":"Active!Mailのパスワードを確認してください。"};
     }
    }
    const service=request.data.service;const flags={[`${service}Verified`]:result.verified,[`${service}LastCheckedAt`]:FieldValue.serverTimestamp(),[`${service}VerificationError`]:result.verified?null:result.configured?'invalid_credentials':'not_configured'};
-   if (result.requiresManualVerification) await db.doc(`${ROOT}/users/2510044`).set({activeMailVerified:null,activeMailLastCheckedAt:FieldValue.serverTimestamp(),activeMailVerificationError:"manual_verification_required"},{merge:true});
-   else await db.doc(`${ROOT}/users/2510044`).set(flags,{merge:true});if(service==='manaba')await db.doc('users/2510044').set(flags,{merge:true});
+   if (result.requiresManualVerification) await db.doc(`${ROOT}/users/${legacyNumber()}`).set({activeMailVerified:null,activeMailLastCheckedAt:FieldValue.serverTimestamp(),activeMailVerificationError:"manual_verification_required"},{merge:true});
+   else await db.doc(`${ROOT}/users/${legacyNumber()}`).set(flags,{merge:true});if(service==='manaba')await db.doc(`users/${legacyNumber()}`).set(flags,{merge:true});
    await ref.set({...result,status:result.requiresManualVerification?'manual-required':result.configured?(result.verified?'success':'failed'):'not-configured',progress:100,completedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});return result;
   }catch(error){await ref.set({status:"error",progress:100,message:"認証先への接続に失敗しました。時間をおいて再実行してください。",completedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});throw new HttpsError("unavailable","認証先への接続に失敗しました。時間をおいて再実行してください。");}
  }
  async function refresh(request) {
-  if(request.data?.studentNumber!=="2510044")throw new HttpsError("permission-denied","2510044専用です。");
+ const ROOT=`legacyCareMate/${legacyNumber()}`;
+  if(request.data?.studentNumber!==legacyNumber())throw new HttpsError("permission-denied","2510044専用です。");
   if(running)throw new HttpsError("resource-exhausted","この学生は更新中です。完了をお待ちください。");
-  const ref=db.doc(`${ROOT}/studentUpdateChecks/2510044`);const requestId=crypto.randomUUID();
+  const ref=db.doc(`${ROOT}/studentUpdateChecks/${legacyNumber()}`);const requestId=crypto.randomUUID();
   const progress=async(value,message)=>ref.set({requestId,status:"running",progress:value,message,requestedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});
   running=requestId;
   try {
@@ -84,8 +87,8 @@ function createOwnerManual({db,FieldValue,HttpsError,manabaRef}) {
    const check=await manabaSession({...config,progress});if(!check.verified)throw new HttpsError("failed-precondition","manabaの認証に失敗しました。パスワードを確認してください。");
    await progress(65,"最新の課題一覧を取得しています");const link=links(check.page.html).find(a=>a.text.includes("未提出課題一覧"));if(!link)throw Error('assignment-page-missing');
    const page=await check.load(safeUrl(check.page.url,link.href,"sums.manaba.jp"));const assignments=parseAssignments(page.html);
-   await db.doc(`${ROOT}/assignments/2510044`).set({assignments,updatedAt:FieldValue.serverTimestamp(),legacyOwnerScope:"2510044"},{merge:true});
-   await db.doc(`${ROOT}/users/2510044`).set({manabaVerified:true,manabaLastCheckedAt:FieldValue.serverTimestamp()},{merge:true});
+   await db.doc(`${ROOT}/assignments/${legacyNumber()}`).set({assignments,updatedAt:FieldValue.serverTimestamp(),legacyOwnerScope:legacyNumber()},{merge:true});
+   await db.doc(`${ROOT}/users/${legacyNumber()}`).set({manabaVerified:true,manabaLastCheckedAt:FieldValue.serverTimestamp()},{merge:true});
    await db.doc(`${ROOT}/system/app`).set({lastAssignmentCheckAt:FieldValue.serverTimestamp()},{merge:true});
    await ref.set({status:"success",progress:100,message:`課題${assignments.length}件を更新しました。時間割・ニュースは次の定期実行で更新されます。`,completedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});return {requestId,status:"success",progress:100};
   }catch(error){await ref.set({status:"failed",progress:100,message:error instanceof HttpsError?error.message:"更新に失敗しました。既存データは保持しています。",completedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});throw error instanceof HttpsError?error:new HttpsError("unavailable","更新に失敗しました。時間をおいて再実行してください。");}

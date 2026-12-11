@@ -1,4 +1,4 @@
-import { db, studentNumber, isAdmin, showPage } from "./common.js?owner=20261201-18";
+import { db, studentNumber, isAdmin, showPage } from "./common.js?owner=20261211-1";
 import {
   doc,
   getDoc,

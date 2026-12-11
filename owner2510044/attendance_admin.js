@@ -6,14 +6,14 @@ import {
   setupAdminTab,
   showPage,
   showToast,
-} from "./common.js?owner=20261201-18";
+} from "./common.js?owner=20261211-1";
 
 import {
   readAdminScopeFromUrl,
   matchesAdminScope,
   scopeLabel,
   withAdminScope,
-} from "./admin_scope.js?owner=20261201-18";
+} from "./admin_scope.js?owner=20261211-1";
 
 import {
   collection,
@@ -23,7 +23,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 const pendingList = document.getElementById("pendingReviewList");
 

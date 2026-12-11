@@ -4,19 +4,19 @@ import {
   showPage,
   setupTheme,
   loadProfileImage,
-} from "./common.js?owner=20261201-18";
-import { effectiveClassSelections } from "./class_selection.js?owner=20261201-18";
+} from "./common.js?owner=20261211-1";
+import { effectiveClassSelections } from "./class_selection.js?owner=20261211-1";
 
 import {
   doc,
   getDoc,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 import {
   classifyStartStamp,
   classifyEndStamp,
   ATTENDANCE_STATUS,
-} from "./attendance_rules.js?owner=20261201-18";
+} from "./attendance_rules.js?owner=20261211-1";
 
 import {
   ATTENDANCE_STAMP_SOURCE,

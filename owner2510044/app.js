@@ -22,9 +22,9 @@ import {
   updateNewsNavBadge,
   loadOwnerCourseNewsPage,
   studentAcademicContext,
-} from "./common.js?owner=20261201-18";
+} from "./common.js?owner=20261211-1";
 
-import { httpsCallable } from "./owner_functions.js?owner=20261201-18";
+import { httpsCallable } from "./owner_functions.js?owner=20261211-1";
 
 import {
   loadPersonalTimetableData,
@@ -39,11 +39,11 @@ import {
   applyClassSelections,
   filterSelectedClassEntries,
   effectiveClassSelections,
-} from "./class_selection.js?owner=20261201-18";
-import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261201-18";
-import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261201-18";
-import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261201-18";
-import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261201-18";
+} from "./class_selection.js?owner=20261211-1";
+import { startHomeToday, setHomeTodaySchedule } from "./home_today.js?owner=20261211-1";
+import { formatClassGroupLabel, normalizeScheduleClassData } from "./class_group_label.mjs?owner=20261211-1";
+import { resolveCourseLink } from "./course_link_resolver.mjs?owner=20261211-1";
+import { getCareMatePushRegistrationStatus } from "./push_subscription.js?owner=20261211-1";
 
 import {
   doc,
@@ -61,15 +61,15 @@ import {
   limit,
   writeBatch,
   arrayUnion,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 import {
   getIdTokenResult,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
 
-import { VERSION } from "./version.js?owner=20261201-18";
-import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261201-18";
+import { VERSION } from "./version.js?owner=20261211-1";
+import { assessProgression, daysAfterDate, isLeaveActive } from "./academic_lifecycle.mjs?owner=20261211-1";
 
 document.getElementById("version").textContent = `Version ${VERSION}`;
 

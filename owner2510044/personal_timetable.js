@@ -1,7 +1,7 @@
-import { setupTheme, initializePage, loadProfileImage, db, studentNumber } from './common.js?owner=20261201-18';
-import { loadPersonalTimetableData } from './personal_timetable_data.js?owner=20261201-18';
-import { filterSelectedClassEntries, effectiveClassSelections, buildClassSelectionTargets, classSelectionOptions, selectionsForClassTarget, getSelectedClassForLecture } from './class_selection.js?owner=20261201-18';
-import { doc, getDoc, setDoc } from './owner_firestore.js?owner=20261201-18';
+import { setupTheme, initializePage, loadProfileImage, db, studentNumber } from './common.js?owner=20261211-1';
+import { loadPersonalTimetableData } from './personal_timetable_data.js?owner=20261211-1';
+import { filterSelectedClassEntries, effectiveClassSelections, buildClassSelectionTargets, classSelectionOptions, selectionsForClassTarget, getSelectedClassForLecture } from './class_selection.js?owner=20261211-1';
+import { doc, getDoc, setDoc } from './owner_firestore.js?owner=20261211-1';
 import { renderScheduleMetadata } from './schedule_meta_ui.mjs?v=20261201-13';
 const list=document.getElementById('personalTimetableList'),count=document.getElementById('timetableCourseCount'),dateSelect=document.getElementById('timetableDate');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));

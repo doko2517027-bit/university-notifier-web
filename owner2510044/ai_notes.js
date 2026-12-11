@@ -6,7 +6,7 @@ import {
   loadProfileImage,
   loadUserName,
   setupAdminTab,
-} from "./common.js?owner=20261201-18";
+} from "./common.js?owner=20261211-1";
 import {
   collection,
   doc,
@@ -18,7 +18,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 const $ = (id) => document.getElementById(id);
 

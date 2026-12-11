@@ -1,3 +1,4 @@
+const { legacyNumber } = require('../legacy_scope.cjs');
 const { onRequest } = require("firebase-functions/v2/https");
 
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
@@ -100,7 +101,7 @@ const WEB_PUSH_PRIVATE_KEY = defineSecret("WEB_PUSH_PRIVATE_KEY");
 const GITHUB_ACTIONS_TOKEN = defineSecret("GITHUB_ACTIONS_TOKEN");
 
 async function dispatchStudentRefreshWorkflow(studentNumber, requestId) {
-  if (studentNumber !== "2510044") throw new HttpsError("permission-denied", "2510044専用です。");
+  if (studentNumber !== legacyNumber()) throw new HttpsError("permission-denied", "この操作は利用できません。");
   await db.collection("system").doc("ownerRefresh").set({ studentNumber, requestId, requestedAt: FieldValue.serverTimestamp() });
 }
 

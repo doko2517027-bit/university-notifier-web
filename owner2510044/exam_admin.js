@@ -5,7 +5,7 @@ import {
   initializePage,
   loadProfileImage,
   isAdmin,
-} from "./common.js?owner=20261201-18";
+} from "./common.js?owner=20261211-1";
 
 import {
   doc,
@@ -15,8 +15,8 @@ import {
   addDoc,
   getDocs,
   deleteDoc,
-} from "./owner_firestore.js?owner=20261201-18";
-import { isSubjectInMode, getModeCategories, groupCatalogItems, parseExamSchedule } from "./exam_catalog.mjs?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
+import { isSubjectInMode, getModeCategories, groupCatalogItems, parseExamSchedule } from "./exam_catalog.mjs?owner=20261211-1";
 
 const themeButton = document.getElementById("themeButton");
 

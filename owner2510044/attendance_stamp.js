@@ -3,7 +3,7 @@ import { attendanceSaveErrorMessage } from "./attendance_save_error.mjs?v=202612
    CareMate 出席打刻保存処理
 ======================================== */
 
-import { db, studentNumber } from "./common.js?owner=20261201-18";
+import { db, studentNumber } from "./common.js?owner=20261211-1";
 
 import {
   doc,
@@ -11,7 +11,7 @@ import {
   runTransaction,
   serverTimestamp,
   Timestamp,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 import {
   createLectureWindow,
@@ -20,7 +20,7 @@ import {
   determineAttendanceStatus,
   getAttendanceActionState,
   ATTENDANCE_STATUS,
-} from "./attendance_rules.js?owner=20261201-18";
+} from "./attendance_rules.js?owner=20261211-1";
 
 /* ========================================
    打刻元

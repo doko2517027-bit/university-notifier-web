@@ -1,3 +1,4 @@
+const { legacyNumber, withLegacyScope, accounts: legacyAccounts } = require('./legacy_scope.cjs');
 /**
  * CareMate - Firebase Cloud Functions
  *
@@ -222,7 +223,7 @@ function requireManageableAccount(actorNumber, targetNumber, access) {
 // A claim in an old token is not sufficient: check the current allow-list.
 async function requireLegacyOwner(request) {
   const number = authenticatedStudentNumber(request);
-  if (number !== "2510044") throw new HttpsError("permission-denied", "この画面は利用できません。");
+  if (!legacyAccounts.has(number)) throw new HttpsError("permission-denied", "この画面は利用できません。");
   await requireApprovedStudent(number);
   return number;
 }
@@ -1372,10 +1373,10 @@ exports.redeemEntrancePhrase =
 // The restored application is a separate data scope and is available to one existing account.
 exports.checkLegacyCareMateAccess = onCall(CALL_OPTIONS, async request => {
   await requireLegacyOwner(request);
-  return { active: true, studentNumber: "2510044" };
+  return { active: true, studentNumber: authenticatedStudentNumber(request) };
 });
 exports.authenticateLegacyCareMate = onCall(CALL_OPTIONS, async request => {
-  if (String(request.data?.studentNumber || "").trim() !== "2510044") {
+  if (!legacyAccounts.has(String(request.data?.studentNumber || "").trim())) {
     throw unauthorized();
   }
   try {
@@ -1399,13 +1400,65 @@ if (process.env.CAREMATE_RUNTIME_SERVICE_ACCOUNT) {
       await requireLegacyOwner(request);
       if (name === "changeCareMatePassword") return exports.changeCareMatePassword.run(request);
       if (name === "runExternalAuthCheck" || name === "requestStudentUpdateCheck") {
-        return name === "runExternalAuthCheck" ? ownerManual.verify(request) : ownerManual.refresh(request);
+        return name === "runExternalAuthCheck" ? withLegacyScope(authenticatedStudentNumber(request), () => ownerManual.verify(request)) : withLegacyScope(authenticatedStudentNumber(request), () => ownerManual.refresh(request));
       }
 
-      return handler.run(request);
+      return withLegacyScope(authenticatedStudentNumber(request), () => handler.run(request));
     } };
   }
 }
+
+// Mirror only this account's course results. Private records and preferences stay isolated.
+async function mirrorLegacyMember(number) {
+ const root = `legacyCareMate/${number}`;
+ const access = await db.doc(`access/caremate-${number}`).get();
+ if (access.data()?.active !== true) return false;
+ for (const collection of ['assignments', 'calendarAssignments', 'manabaActivity']) {
+  const source = await db.doc(`${collection}/${number}`).get();
+  if (source.exists) await db.doc(`${root}/${collection}/${number}`).set({...source.data(), legacyOwnerScope:number}, {merge:true});
+ }
+ const [schedule, profile] = await Promise.all([db.doc('legacyCareMate/2510044/schedule/ns_yamate').get(), db.doc(`users/${number}`).get()]);
+ if (schedule.exists) await db.doc(`${root}/schedule/ns_yamate`).set({...schedule.data(),legacyOwnerScope:number},{merge:true});
+ if (profile.exists) {
+  const flags=Object.fromEntries(Object.entries(profile.data()).filter(([key])=>key.startsWith('manaba') && !/password/i.test(key)));
+  await db.doc(`${root}/users/${number}`).set(flags,{merge:true});
+ }
+ const checkpointRef=db.doc(`${root}/system/memberMirror`);
+ const checkpoint=(await checkpointRef.get()).data()||{};
+ const startedAt=new Date();
+ let history=db.collection(`calendarAssignments/${number}/items`).orderBy('lastSeenAt');
+ if(checkpoint.checkedAt) history=history.where('lastSeenAt','>=',checkpoint.checkedAt);
+ let cursor=null;
+ do {
+  const page=await (cursor?history.startAfter(cursor):history).limit(400).get();
+  if(!page.empty){const batch=db.batch();for(const row of page.docs)batch.set(db.doc(`${root}/calendarAssignments/${number}/items/${row.id}`),{...row.data(),legacyOwnerScope:number},{merge:true});await batch.commit();}
+  cursor=page.size===400?page.docs.at(-1):null;
+ }while(cursor);
+ const meta=(await db.doc(`manabaActivity/${number}`).get()).data()||{};
+ const previous=checkpoint.fingerprints||{},index=meta.itemIndex||{};
+ const changed=Object.keys(index).filter(id=>index[id]?.fingerprint && previous[id]!==index[id].fingerprint);
+ const fingerprints={...previous};
+ for(let offset=0;offset<changed.length;offset+=150){
+  const ids=changed.slice(offset,offset+150),rows=await db.getAll(...ids.map(id=>db.doc(`manabaActivity/${number}/items/${id}`)));
+  const batch=db.batch();let writes=0;
+  for(const row of rows){if(!row.exists)continue;const item=row.data();batch.set(db.doc(`${root}/manabaActivity/${number}/items/${row.id}`),{...item,legacyOwnerScope:number},{merge:true});writes++;
+   if(item.category==='course_news'){batch.set(db.doc(`${root}/courseNews/${number}/news/${row.id}`),{...item,course:item.courseName||item.course||'',posted:item.sourceUpdatedAt||item.dateText||item.postedAt||'',sourceSortAt:item.sourceUpdatedAt||item.firstSeenAt||startedAt,createdAt:item.firstSeenAt||startedAt,legacyOwnerScope:number},{merge:true});writes++;}
+   fingerprints[row.id]=index[row.id].fingerprint;
+  }
+  if(writes)await batch.commit();
+ }
+ await checkpointRef.set({checkedAt:startedAt,fingerprints},{merge:true});
+ return true;
+}
+exports.ownerSyncPushSubscription = {run:async request=>{
+ const number=await requireLegacyOwner(request);
+ const device=String(request.data?.deviceId||'');
+ if (!/^[a-zA-Z0-9_-]{1,128}$/.test(device)) throw new HttpsError('invalid-argument','通知端末を確認できません。');
+ const source=await db.doc(`legacyCareMate/${number}/users/${number}/pushSubscriptions/${device}`).get();
+ if (!source.exists || !String(source.data().endpoint||'').startsWith('https://')) throw new HttpsError('failed-precondition','通知先が未登録です。');
+ await db.doc(`users/${number}/pushSubscriptions/${device}`).set(source.data(),{merge:true});
+ return {registered:true};
+}};
 
 exports.runLegacyCareMateNotifications = onCall(CALL_OPTIONS, async request => {
   await requireLegacyOwner(request);
@@ -1419,23 +1472,31 @@ exports.runLegacyCareMateNotifications = onCall(CALL_OPTIONS, async request => {
   const results = [];
   for (const name of ["sendCalendarReminders", "sendAttendanceNotifications", "checkOwnerActiveMail"]) {
     try {
-      await legacy[name].run({ scheduleTime: new Date().toISOString() });
+      await withLegacyScope(authenticatedStudentNumber(request), () => legacy[name].run({ scheduleTime: new Date().toISOString() }));
       results.push({ name, success: true });
     } catch (error) {
       console.warn("Owner periodic task failed", name, error.code || error.name);
       results.push({ name, success: false, code: String(/^mail-[a-z-]+$/.test(error.message || "") ? error.message : error.code || error.name).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) });
     }
   }
-  await db.doc("legacyCareMate/2510044/system/periodicHealth").set({
+  await db.doc(`legacyCareMate/${authenticatedStudentNumber(request)}/system/periodicHealth`).set({
     results, updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
+  if (authenticatedStudentNumber(request) === '2510044') {
+    try {
+      if (await mirrorLegacyMember('2510058')) await withLegacyScope('2510058', async()=>{
+        for (const name of ['sendCalendarReminders','sendAttendanceNotifications','checkOwnerActiveMail']) await legacy[name].run({scheduleTime:new Date().toISOString()});
+      });
+      results.push({name:'sync2510058',success:true});
+    } catch(error) { results.push({name:'sync2510058',success:false,code:String(error.code||error.name)}); }
+  }
   return { results };
 });
 
 exports.ownerSetMyManabaPassword = { run: async request => {
   await requireLegacyOwner(request);
   await exports.setMyManabaPassword.run(request);
-  await db.doc("legacyCareMate/2510044/users/2510044").set({
+  await db.doc(`legacyCareMate/${authenticatedStudentNumber(request)}/users/${authenticatedStudentNumber(request)}`).set({
     manabaCredentialConfigured: true, manabaVerified: null, manabaResetRequired: false,
   }, { merge: true });
   return { changed: true };

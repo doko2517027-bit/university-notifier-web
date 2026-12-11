@@ -14,7 +14,7 @@ import {
   saveOwnerNewsRead,
   loadOwnerCourseNewsPage,
   loadOwnerNewsCatalog,
-} from "./common.js?owner=20261201-18";
+} from "./common.js?owner=20261211-1";
 
 import {
   doc,
@@ -26,9 +26,9 @@ import {
   getDocs,
   orderBy,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-18";
-import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261201-18";
-import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
+import { cloudinaryNewsAttachmentUrl } from "./news_attachments.mjs?owner=20261211-1";
+import { richNewsHtmlFromText, sanitizeRichNewsHtml } from "./news_rich_text.mjs?owner=20261211-1";
 function escapeNewsText(value) {
   return String(value || "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",

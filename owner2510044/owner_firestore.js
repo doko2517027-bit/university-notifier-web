@@ -1,3 +1,4 @@
+import { legacyNumber } from './legacy_identity.js?v=1';
 import { createOwnerReadPolicy } from "./owner_read_policy.mjs?v=20261201-10";
 const readBackoffKey = "caremate:2510044:readBackoffUntil";
 const ownerReads = createOwnerReadPolicy({
@@ -13,16 +14,16 @@ export const getDocFromServer = reference => ownerReads.read(() => sdk.getDocFro
 export const getDocs = reference => ownerReads.read(() => sdk.getDocs(reference));
 import * as sdk from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 export * from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
-const prefix = ["legacyCareMate", "2510044"];
+const prefix = () => ["legacyCareMate", legacyNumber()];
 function argsFor(args) {
   return args[0]?.type === "firestore" && args.length > 1
-    ? [args[0], ...prefix, ...args.slice(1)] : args;
+    ? [args[0], ...prefix(), ...args.slice(1)] : args;
 }
 export const doc = (...args) => sdk.doc(...argsFor(args));
 export const collection = (...args) => sdk.collection(...argsFor(args));
 export const collectionGroup = (db, name) =>
-  sdk.query(sdk.collectionGroup(db, name), sdk.where("legacyOwnerScope", "==", "2510044"));
-const mark = value => ({ ...value, legacyOwnerScope: "2510044" });
+  sdk.query(sdk.collectionGroup(db, name), sdk.where("legacyOwnerScope", "==", legacyNumber()));
+const mark = value => ({ ...value, legacyOwnerScope: legacyNumber() });
 export const setDoc = (ref, data, ...args) => sdk.setDoc(ref, mark(data), ...args);
 export const addDoc = (ref, data) => sdk.addDoc(ref, mark(data));
 export function writeBatch(db) {

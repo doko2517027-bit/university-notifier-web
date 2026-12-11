@@ -10,7 +10,7 @@ import {
   showToast,
   updateAssignmentNavBadge,
   updateNewsNavBadge,
-} from "./common.js?owner=20261201-18";
+} from "./common.js?owner=20261211-1";
 
 import {
   collection,
@@ -20,7 +20,7 @@ import {
   setDoc,
   writeBatch,
   serverTimestamp,
-} from "./owner_firestore.js?owner=20261201-18";
+} from "./owner_firestore.js?owner=20261211-1";
 
 /* ========================================
    HTML要素

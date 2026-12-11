@@ -1,3 +1,4 @@
+const { legacyNumber } = require('../legacy_scope.cjs');
 'use strict';
 const crypto = require('node:crypto');
 const {session, attrs, safeUrl} = require('./owner_manual.cjs');
@@ -14,7 +15,7 @@ function mailRows(html) {
  return items;
 }
 async function checkOwnerMail({db,FieldValue,sendToUserDevices}) {
- const ref=db.collection('users').doc('2510044'), user=(await ref.get()).data()||{};
+ const ref=db.collection('users').doc(legacyNumber()), user=(await ref.get()).data()||{};
  if(!user.activeMailPasswordEncrypted)return {status:'not-configured'};
  const password=require('./external_auth_check.js').decryptStoredCredential(user.activeMailPasswordEncrypted);
  const load=session('activemail.kagoyamail.jp');
@@ -23,7 +24,7 @@ async function checkOwnerMail({db,FieldValue,sendToUserDevices}) {
  if(!form)throw Error('mail-login-unavailable');
  const payload=new URLSearchParams();
  for(const m of form[2].matchAll(/<input\b([^>]*)>/gi)){const a=attrs(m[1]);if(a.name)payload.set(a.name,a.value||'');}
- payload.set('am_authid','2510044@sums.ac.jp');payload.set('am_authpasswd',String(password));
+ payload.set('am_authid',`${legacyNumber()}@sums.ac.jp`);payload.set('am_authpasswd',String(password));
  page=await load(safeUrl(page.url,attrs(form[1]).action||page.url,'activemail.kagoyamail.jp'),{method:'POST',body:payload});
  if(/captcha|challenge-platform/i.test(page.html))throw Error('mail-manual-verification-required');
  if(/name=["']am_authpasswd["']/.test(page.html))throw Error('mail-auth-rejected');
@@ -35,7 +36,7 @@ async function checkOwnerMail({db,FieldValue,sendToUserDevices}) {
  const previous=user.activeMailPollIndex;
  const newKeys=items.map(x=>x.key).filter(key=>Array.isArray(previous)&&!previous.includes(key));
  if(newKeys.length&&user.notificationSettings?.activeMail!==false){
-  const results=await sendToUserDevices('2510044',{title:'💌 Active!Mail',body:'新しいメールが届きました',url:'https://doko2517027-bit.github.io/university-notifier-web/owner2510044/activemail.html',tag:'owner-active-mail'});
+  const results=await sendToUserDevices(legacyNumber(),{title:'💌 Active!Mail',body:'新しいメールが届きました',url:'https://doko2517027-bit.github.io/university-notifier-web/owner2510044/activemail.html',tag:'owner-active-mail'});
   if(!results.some(r=>r.result==='sent'))throw Error('mail-notification-undelivered');
  }
  await ref.set({activeMailPollIndex:items.map(x=>x.key),activeMailVerified:true,activeMailLastCheckedAt:FieldValue.serverTimestamp(),...(newKeys.length?{activeMailUnreadCount:FieldValue.increment(newKeys.length)}:{})},{merge:true});
