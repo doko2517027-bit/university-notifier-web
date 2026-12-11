@@ -1430,7 +1430,7 @@ function scheduleDocumentId(user) {
 async function sendToUserDevices(
   userId,
   payload,
-  { excludeDeviceIds = [] } = {},
+  { excludeDeviceIds = [], diagnostics = false } = {},
 ) {
   const [devices,userSnapshot] = await Promise.all([
     db.collection('users').doc(userId).collection('pushSubscriptions').get(),
@@ -1443,10 +1443,14 @@ async function sendToUserDevices(
   const results = [];
   for (const device of targets) {
     try {
+      let receipt;
+      if(diagnostics){receipt=require('../legacy_push_receipts.cjs').receiptPolicy(WEB_PUSH_PRIVATE_KEY.value()).issue(userId);await db.collection('pushTestReceipts').doc(receipt.id).set({studentNumber:userId,status:'sending',createdAt:FieldValue.serverTimestamp(),expiresAt:new Date(receipt.expires)});}
       await webpush.sendNotification(
         device.subscription,
-        JSON.stringify(payload),
+        JSON.stringify({...payload,...(receipt?{receiptToken:receipt.token}:{})}),
+        diagnostics ? {TTL:60,urgency:'high'} : undefined,
       );
+      if(receipt)await db.collection('pushTestReceipts').doc(receipt.id).set({acceptedAt:FieldValue.serverTimestamp()},{merge:true});
       results.push({ deviceId: device.deviceId, result: "sent" });
     } catch (error) {
       if (error?.statusCode === 404 || error?.statusCode === 410) {
@@ -1517,7 +1521,8 @@ exports.sendMyPushTestNotification = onCall(
       url: `${SITE_URL}/index.html`,
       type: "push-test",
       studentNumber,
-    });
+      tag: `caremate-test-${Date.now()}`,
+    }, {diagnostics:true});
     const sentCount = results.filter((item) => item.result === "sent").length;
     return { ok: sentCount > 0, sentCount, targetCount: results.length };
   },

@@ -1,0 +1,2 @@
+const test=require('node:test'),assert=require('node:assert/strict');const {receiptPolicy}=require('./legacy_push_receipts.cjs');
+test('receipt expires and cannot be changed to another account or signed by another key',()=>{let now=1800000000000;const p=receiptPolicy('test-secret',()=>now),r=p.issue('2510058');assert.equal(p.verify(r.token).number,'2510058');assert.equal(p.verify(r.token.replace('2510058','2510044')),null);assert.equal(receiptPolicy('wrong',()=>now).verify(r.token),null);now+=600001;assert.equal(p.verify(r.token),null);});

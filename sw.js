@@ -1,5 +1,5 @@
 /* Renewed CareMate service worker: no protected HTML or legacy UI is cached. */
-const CACHE = "caremate-renewed-v13";
+const CACHE = "caremate-renewed-v14";
 const CORE = ["./", "index.html", "offline.html", "ui_preferences.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -52,12 +52,13 @@ self.addEventListener("push", (event) => {
     let payload = {};
     try { payload = event.data?.json() || {}; }
     catch { payload = { body: event.data?.text() || "" }; }
-    await self.registration.showNotification(String(payload.title || "CareMate 課題のお知らせ"), {
+    try { await self.registration.showNotification(String(payload.title || "CareMate 課題のお知らせ"), {
       body: String(payload.body || "課題を確認してください。"),
       icon: "icon-192.png",
       badge: "icon-192.png",
       data: { url: targetUrl(payload.url) },
-    });
+    }); await reportPushReceipt(payload.receiptToken,'displayed');
+    }catch(error){await reportPushReceipt(payload.receiptToken,'failed',error.name);throw error;}
   })());
 });
 
@@ -73,3 +74,5 @@ self.addEventListener("notificationclick", (event) => {
     return self.clients.openWindow(url);
   })());
 });
+
+async function reportPushReceipt(token,status,errorName){if(!token)return;try{await fetch('https://caremate-auth.onrender.com/api/recordLegacyPushReceipt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{token,status,errorName}}),signal:AbortSignal.timeout(5000)});}catch{}}

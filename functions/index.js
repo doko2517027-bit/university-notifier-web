@@ -1507,3 +1507,13 @@ const studyNotifications = require('./study_notifications.cjs').createStudyNotif
 for (const [name, action] of Object.entries({ getStudyPushConfig: 'config', registerStudyPush: 'register', sendStudyAnnouncementNotification: 'sendAnnouncement', testStudyOwnerNotification: 'test' })) {
   exports[name] = onCall(CALL_OPTIONS, studyNotifications[action]);
 }
+
+// A receipt can only acknowledge the one test notification identified by its short-lived signature.
+exports.recordLegacyPushReceipt={run:async request=>{
+ const policy=require('./legacy_push_receipts.cjs').receiptPolicy(process.env.WEB_PUSH_PRIVATE_KEY||'');
+ const receipt=policy.verify(request.data?.token);
+ if(!receipt||!['displayed','failed'].includes(request.data?.status))throw new HttpsError('permission-denied','確認できません。');
+ const ref=db.doc(`legacyCareMate/${receipt.number}/pushTestReceipts/${receipt.id}`);
+ await db.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists||snap.data().studentNumber!==receipt.number)throw new HttpsError('not-found','確認できません。');if(['displayed','failed'].includes(snap.data().status))return;
+ tx.update(ref,{status:request.data.status,deviceRespondedAt:FieldValue.serverTimestamp(),errorName:['NotAllowedError','TypeError','InvalidStateError','AbortError'].includes(request.data.errorName)?request.data.errorName:null});});return {ok:true};
+}};

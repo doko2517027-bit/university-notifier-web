@@ -12,9 +12,9 @@ caremate-static-v1
 ↓
 caremate-static-v2
 */
-const STATIC_CACHE = "caremate-owner-static-v181";
+const STATIC_CACHE = "caremate-owner-static-v182";
 
-const RUNTIME_CACHE = "caremate-owner-runtime-v181";
+const RUNTIME_CACHE = "caremate-owner-runtime-v182";
 
 const CACHE_NAMES = [STATIC_CACHE, RUNTIME_CACHE];
 
@@ -480,7 +480,14 @@ async function handlePushEvent(event) {
     },
   };
 
-  await self.registration.showNotification(title, options);
+  try {
+    await self.registration.showNotification(title, options);
+    await reportPushReceipt(data.receiptToken,'displayed');
+  } catch(error) {
+    // Safari can reject optional notification options. Retry with the minimal shape.
+    try{await self.registration.showNotification(title,{body,tag: data.tag || undefined,data:{url:targetUrl.href}});await reportPushReceipt(data.receiptToken,'displayed');}
+    catch(failure){await reportPushReceipt(data.receiptToken,'failed',failure.name);throw failure;}
+  }
 }
 
 /* ========================================
@@ -988,3 +995,5 @@ function normalizeDate(value) {
     `${match[3].padStart(2, "0")}`
   );
 }
+
+async function reportPushReceipt(token,status,errorName){if(!token)return;try{await fetch('https://caremate-auth.onrender.com/api/recordLegacyPushReceipt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{token,status,errorName}}),signal:AbortSignal.timeout(5000)});}catch{}}
