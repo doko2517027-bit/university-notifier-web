@@ -1,5 +1,5 @@
 /* Renewed CareMate service worker: no protected HTML or legacy UI is cached. */
-const CACHE = "caremate-renewed-v15";
+const CACHE = "caremate-renewed-v16";
 const CORE = ["./", "index.html", "offline.html", "ui_preferences.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -16,6 +16,14 @@ self.addEventListener("activate", (event) => {
       if (name.startsWith("caremate-renewed-") && name !== CACHE) await caches.delete(name);
     }
     await self.clients.claim();
+    // Upgrade an installed app's old sign-in screen without deleting its login,
+    // settings or push subscription. Never interrupt a protected study screen.
+    if(self.clients.matchAll){
+      const scope=new URL(self.registration.scope);
+      const entries=new Set([scope.pathname,scope.pathname+'index.html',scope.pathname+'login.html']);
+      const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      await Promise.allSettled(windows.filter(client=>{try{const url=new URL(client.url);return url.origin===scope.origin&&entries.has(url.pathname);}catch{return false;}}).map(client=>client.navigate?.(client.url)));
+    }
   })());
 });
 

@@ -1380,7 +1380,7 @@ exports.checkLegacyCareMateAccess = onCall(CALL_OPTIONS, async request => {
   return { active: true, studentNumber: authenticatedStudentNumber(request) };
 });
 exports.authenticateLegacyCareMate = onCall(CALL_OPTIONS, async request => {
-  if (!legacyAccounts.has(String(request.data?.studentNumber || "").trim())) {
+  if (!/^\d{7}$/.test(String(request.data?.studentNumber || "").trim())) {
     throw unauthorized();
   }
   try {
