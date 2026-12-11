@@ -2,7 +2,7 @@ import { legacyNumber } from './legacy_identity.js?v=1';
 import { db, auth } from './common.js?owner=20261211-1';
 import { collection, doc, getDocFromServer, getDocs, query, orderBy, limit, startAfter, where, setDoc, runTransaction, serverTimestamp } from './owner_firestore.js?owner=20261211-1';
 import { caseData, noteData, vitalData, appointmentData } from './nursing_model.mjs?v=3';
-function owner() {legacyNumber();}
+function owner() {if(auth.currentUser?.uid!=='caremate-2510044')throw Error('看護記録は2510044専用です。');}
 const cases=()=>collection(db,'nursingCases');
 async function page(ref,cursor=null,filters=[]) {
  owner();const snapshot=await getDocs(query(ref,...filters,orderBy('occurredAt','desc'),...(cursor?[startAfter(cursor)]:[]),limit(50)));

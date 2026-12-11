@@ -832,8 +832,9 @@ function ensureCalendarNavTab() {
 function ensureOwnerAdminNavTab() {
   document.querySelectorAll('.bottom-nav a[href="requests.html"]').forEach(link => link.remove());
   if (!["2510044","2510058"].includes(studentNumber)) return;
+  if (studentNumber !== '2510044') document.querySelectorAll('a[href="nursing.html"]').forEach(link=>link.remove());
   for (const nav of document.querySelectorAll(".bottom-nav")) {
-    if (!nav.querySelector('a[href="nursing.html"]')) {
+    if (studentNumber === '2510044' && !nav.querySelector('a[href="nursing.html"]')) {
       const nursing = document.createElement('a');
       nursing.href = 'nursing.html';
       nursing.innerHTML = '<span class="nav-icon-wrap"><span class="nav-icon">📋</span></span><span>看護記録</span>';

@@ -15,6 +15,7 @@ try {
   } else {
     const token = await auth.currentUser.getIdTokenResult();
     if (auth.currentUser.uid !== `caremate-${token.claims.studentNumber}`) throw new Error("この画面は利用できません。");
+    if (entryUrl.pathname.endsWith('/nursing.js') && token.claims.studentNumber !== '2510044') throw new Error('看護記録は2510044専用です。');
     localStorage.setItem("studentNumber", token.claims.studentNumber);
     localStorage.setItem("loggedIn", "true");
     document.body.classList.remove("page-loading", "page-busy");
