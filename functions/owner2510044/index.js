@@ -1432,35 +1432,13 @@ async function sendToUserDevices(
   payload,
   { excludeDeviceIds = [] } = {},
 ) {
-  const excluded = new Set(excludeDeviceIds);
-  const devices = await db
-    .collection("users")
-    .doc(userId)
-    .collection("pushSubscriptions")
-    .get();
-  const targets = devices.docs
-    .filter((device) => !excluded.has(device.id))
-    .map((device) => ({
-      deviceId: device.id,
-      subscription: device.data(),
-      ref: device.ref,
-    }));
-
-  // 端末別購読へ移行する前に登録した利用者にも通知を届ける。
-  if (devices.empty && !excluded.has("legacy")) {
-    const userSnapshot = await db.collection("users").doc(userId).get();
-    const legacySubscription =
-      userSnapshot.data()?.pushSubscription ||
-      userSnapshot.data()?.subscription;
-
-    if (legacySubscription?.endpoint) {
-      targets.push({
-        deviceId: "legacy",
-        subscription: legacySubscription,
-        ref: null,
-      });
-    }
-  }
+  const [devices,userSnapshot] = await Promise.all([
+    db.collection('users').doc(userId).collection('pushSubscriptions').get(),
+    db.collection('users').doc(userId).get(),
+  ]);
+  // Old and device-specific registrations may refer to different iPhones.
+  // Always include both formats, deduplicating by endpoint rather than format.
+  const targets=require('./push_targets.cjs').collectPushTargets(devices.docs,userSnapshot.data()||{},excludeDeviceIds);
 
   const results = [];
   for (const device of targets) {

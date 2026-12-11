@@ -1,3 +1,4 @@
+import { callCareMate } from '../backend_client.js?v=20261201-owner1';
 import {
   db,
   realtimeDb,
@@ -1430,9 +1431,9 @@ async function saveUserChanges() {
 
   const manabaConfirm = manabaPasswordConfirm?.value.trim() || "";
 
-  const newCareMatePassword = careMatePassword?.value.trim() || "";
+  const newCareMatePassword = careMatePassword?.value || "";
 
-  const careMateConfirm = careMatePasswordConfirm?.value.trim() || "";
+  const careMateConfirm = careMatePasswordConfirm?.value || "";
 
   if (newActiveMailPassword !== activeMailConfirm) {
     alert("Active!Mailパスワードが一致しません。");
@@ -1516,16 +1517,7 @@ async function saveUserChanges() {
     }
 
     if (newCareMatePassword) {
-      const passwordBytes = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(newCareMatePassword),
-      );
-
-      const passwordHash = [...new Uint8Array(passwordBytes)]
-        .map((value) => value.toString(16).padStart(2, "0"))
-        .join("");
-
-      updates.appPasswordHash = passwordHash;
+      await callCareMate('adminSetStudentAppPassword', {studentNumber:targetStudentNumber,password:newCareMatePassword});
     }
 
     await updateDoc(doc(db, "users", targetStudentNumber), updates);

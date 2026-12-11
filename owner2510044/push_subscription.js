@@ -332,7 +332,7 @@ export async function getCareMatePushRegistrationStatus(
     }
   }
 
-  if (permission === "granted" && repair && !currentSubscription) {
+  if (permission === "granted" && repair && (!currentSubscription || !applicationServerKeyMatches(currentSubscription))) {
     try {
       const result = await registerDevicePushSubscription(db, userId, "home-status-repair");
       currentSubscription = result.subscription;
