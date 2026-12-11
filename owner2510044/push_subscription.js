@@ -12,7 +12,7 @@ export const WEB_PUSH_PUBLIC_KEY =
   "BJk2fKTmfe7AZuXjW-IGMDyis_zN0iZ1B0oiG5MVefZ4n3W9mrBu-xBiWYjG_V6U2b5sGMuVXvKTbrwRKXSAiUs";
 
 const PUSH_RENEWAL_STORAGE_KEY = "careMatePushRenewalVersion";
-const PUSH_RENEWAL_VERSION = "20260924";
+const PUSH_RENEWAL_VERSION = "20261211";
 const PUSH_PERMISSION_PROMPT_SESSION_KEY =
   "careMatePushPermissionPromptShown";
 
@@ -323,16 +323,14 @@ export async function getCareMatePushRegistrationStatus(
   let currentSubscription = null;
   if (supported) {
     try {
-      const registration = await navigator.serviceWorker.getRegistration(
-        "/university-notifier-web/",
-      ) || await navigator.serviceWorker.getRegistration();
+      const registration = await navigator.serviceWorker.getRegistration(new URL("./", import.meta.url).href) || await navigator.serviceWorker.getRegistration();
       currentSubscription = await registration?.pushManager?.getSubscription() || null;
     } catch (error) {
       console.warn("現在端末のPush購読を確認できませんでした:", error);
     }
   }
 
-  if (permission === "granted" && repair && (!currentSubscription || !applicationServerKeyMatches(currentSubscription))) {
+  if (permission === "granted" && repair && (!currentSubscription || !applicationServerKeyMatches(currentSubscription) || localStorage.getItem(PUSH_RENEWAL_STORAGE_KEY) !== PUSH_RENEWAL_VERSION)) {
     try {
       const result = await registerDevicePushSubscription(db, userId, "home-status-repair");
       currentSubscription = result.subscription;
