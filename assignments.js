@@ -1,3 +1,4 @@
+import {mergeAssignmentRecords,shouldShowAssignment,assignmentDueMillis} from './assignment_visibility.mjs?v=1';
 import { auth, db } from "./auth_core.js?v=20261107-1";
 import { collection, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 
@@ -18,11 +19,8 @@ function safeUrl(raw) {
     return url.protocol === "https:" && url.hostname === "sums.manaba.jp" ? url.href : "";
   } catch { return ""; }
 }
-function dueDate(item) {
-  return dateValue(item.deadlineAt, false)
-    || dateValue(item.deadlineText || item.deadline, false)
-    || Number.MAX_SAFE_INTEGER;
-}
+function dueDate(item) { return assignmentDueMillis(item) || Number.MAX_SAFE_INTEGER; }
+
 function startDate(item) {
   return dateValue(item.startAt, true)
     || dateValue(item.startText || item.start, true)
@@ -94,12 +92,9 @@ let currentItems = [];
 let archivedItems = [];
 function identity(item) { return String(item.url || `${item.course || ""}|${item.title || ""}`); }
 function visibleItems() {
-  const merged = new Map(currentItems.map((item) => [identity(item), item]));
-  for (const item of archivedItems) {
-    if (assignmentState(item) === "upcoming" && !merged.has(identity(item))) merged.set(identity(item), item);
-  }
-  return [...merged.values()];
+  return mergeAssignmentRecords(currentItems,archivedItems).filter(item=>shouldShowAssignment(item));
 }
+
 const unsubscribeCurrent = onSnapshot(doc(db, "assignments", studentNumber), (snapshot) => {
   const data = snapshot.data() || {};
   currentItems = Array.isArray(data.assignments) ? data.assignments : [];
