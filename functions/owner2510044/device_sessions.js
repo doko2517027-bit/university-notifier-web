@@ -33,12 +33,11 @@ function isPrimaryDeviceAuditAdminIdentity({
   profileStudentNumber = "",
 }) {
   return (
-    uid === "caremate-2510044" &&
-    tokenStudentNumber === "2510044" &&
+    ["2510044","2510058"].includes(tokenStudentNumber) && uid === `caremate-${tokenStudentNumber}` &&
     adminClaim === true &&
     adminEnabled === true &&
     profileExists === true &&
-    profileStudentNumber === "2510044"
+    profileStudentNumber === tokenStudentNumber
   );
 }
 

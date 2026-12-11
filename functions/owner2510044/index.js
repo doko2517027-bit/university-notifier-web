@@ -247,8 +247,8 @@ async function requirePrimaryDeviceAuditAdmin(request) {
   const studentNumber = requireAuthenticatedCareMateStudent(request);
 
   if (
-    studentNumber !== "2510044" ||
-    request.auth?.uid !== "caremate-2510044" ||
+    studentNumber !== legacyNumber() ||
+    request.auth?.uid !== `caremate-${legacyNumber()}` ||
     request.auth?.token?.admin !== true
   ) {
     throw new HttpsError(

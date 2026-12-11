@@ -22,7 +22,7 @@ import {
 
 const $ = (id) => document.getElementById(id);
 
-const NOTE_USERS = new Set(["2510044", "2510054"]);
+const NOTE_USERS = new Set(["2510044", "2510054", "2510058"]);
 
 let notesRef = null;
 

@@ -1,6 +1,6 @@
 import { openNursingReport } from "./nursing_report.mjs?v=1";
 import { formatVital, renderVitalCharts, setupVitalCharts } from "./nursing_charts.mjs?v=3";
-import { initializePage, setupTheme } from './common.js?owner=20261211-1';
+import { initializePage, setupTheme, studentNumber } from './common.js?owner=20261211-1';
 import { CASE_STATES, NOTE_FORMATS, APPOINTMENT_STATES, VITAL_FIELDS, calculateBMI, withDerivedVitals, escapeHtml as e, isoToLocalInput } from './nursing_model.mjs?v=3';
 import { listCases, listEntries, getCase, saveCase, saveEntry, listAllVitals, loadNursingExport, dayAppointments, saveAppointment, listRevisions } from './nursing_store.js?v=5';
 const root=document.querySelector('#nursingRoot'),dialog=document.querySelector('#nursingDialog'),body=document.querySelector('#nursingDialogBody'),status=document.querySelector('#nursingStatus');
@@ -73,7 +73,7 @@ function entryForm(item={}){
  const kind=item.kind||(section==='vitals'?'vitals':'note');let currentFormat=item.format||'SOAP';
  const common=field('記録日時（日本時間）','occurredAt',isoToLocalInput(item.occurredAt),'datetime-local',true);
  const noteFields=format=>format==='SOAP'?area('S：主観的情報','s',item.s,5000)+area('O：客観的情報','o',item.o,5000)+area('A：アセスメント','a',item.a,5000)+area('P：計画','p',item.p,5000):format==='DAR'?area('D：データ','d',item.d,5000)+area('A：行動','action',item.action,5000)+area('R：反応','response',item.response,5000):area('記録内容','body',item.body,5000);
- const contents=kind==='note'?`${field('記録者','author',item.author||'2510044','text',true)}${select('形式','format',NOTE_FORMATS,currentFormat)}<div id="noteFields" class="nursing-form">${noteFields(currentFormat)}</div>`:`<div class="nursing-fields">${VITAL_FIELDS.filter(([k])=>k!=='bmi').map(([k,label,unit])=>`<label>${label}（${unit}）<input name="${k}" type="number" min="0" step="${k==='temperature'?'0.1':'any'}" value="${e(item[k]===null||item[k]===undefined?'':formatVital(k,item[k]))}"></label>`).join('')}</div><p class="nursing-bmi-output">BMI：<output id="bmiPreview" aria-live="polite">—</output><small>体重（kg）÷ 身長（m）の2乗</small></p>${area('測定時の様子・メモ','memo',item.memo,2000)}`;
+ const contents=kind==='note'?`${field('記録者','author',item.author||studentNumber,'text',true)}${select('形式','format',NOTE_FORMATS,currentFormat)}<div id="noteFields" class="nursing-form">${noteFields(currentFormat)}</div>`:`<div class="nursing-fields">${VITAL_FIELDS.filter(([k])=>k!=='bmi').map(([k,label,unit])=>`<label>${label}（${unit}）<input name="${k}" type="number" min="0" step="${k==='temperature'?'0.1':'any'}" value="${e(item[k]===null||item[k]===undefined?'':formatVital(k,item[k]))}"></label>`).join('')}</div><p class="nursing-bmi-output">BMI：<output id="bmiPreview" aria-live="polite">—</output><small>体重（kg）÷ 身長（m）の2乗</small></p>${area('測定時の様子・メモ','memo',item.memo,2000)}`;
  openDialog(item.id?'記録を訂正（以前の内容は履歴に保存）':kind==='note'?'看護記録を追加':'測定値を追加',form(common+contents),async data=>{await saveEntry(selected.id,data,kind,item.id,Number(item.revision||1));await showCase(selected.id);});
  if(kind==='vitals'){
   const updateBMI=()=>{const value=calculateBMI(body.querySelector('[name=height]').value,body.querySelector('[name=weight]').value);body.querySelector('#bmiPreview').textContent=value===null?'身長・体重を入力してください':formatVital('bmi',value);};
