@@ -1,4 +1,3 @@
-const THREE_DAYS=3*24*60*60*1000;
 export function assignmentTime(value,endOfDay=true){
  if(!value)return 0;
  if(typeof value.toMillis==='function')return value.toMillis();
@@ -18,10 +17,11 @@ export function assignmentIsSubmitted(item){
  return item.submitted===true||item.submissionConfirmed===true||Boolean(item.submissionConfirmedAt)||item.isSubmitted===true||item.completed===true||['submitted','completed','done','提出済','提出済み'].includes(String(item.submissionStatus||item.status||'').toLowerCase());
 }
 export function shouldShowAssignment(item,now=Date.now()){
- if(!assignmentIsSubmitted(item))return true;
- const basis=assignmentDueMillis(item)||assignmentTime(item.submittedAt||item.submissionConfirmedAt||item.completedAt||item.lastSeenAt||item.updatedAt);
- return !basis||now<=basis+THREE_DAYS;
+ if(assignmentIsSubmitted(item))return false;
+ const deadline=assignmentDueMillis(item);
+ return !deadline||deadline>now;
 }
+
 function identity(item){
  const raw=item.url||item.link;
  if(raw){try{const url=new URL(String(raw),'https://sums.manaba.jp/ct/');const last=url.pathname.split('/').at(-1);const match=last.match(/^(course_\d+_(?:report|query|survey|project)_\d+)(?:_|$)/);return match?match[1]:url.href;}catch{return String(raw);}}

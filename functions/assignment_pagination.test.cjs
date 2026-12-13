@@ -1,0 +1,5 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../owner2510044/assignments.js'),'utf8');
+function page(){const pager={},calls={render:0,scroll:0};const context=vm.createContext({document:{getElementById:()=>pager},page:0,render:()=>calls.render++,list:{scrollIntoView:()=>calls.scroll++},window:{scrollTo:()=>calls.scroll++},Number});const code=source.slice(source.indexOf("document.getElementById('assignmentPager').onclick="),source.indexOf('\nsetupTheme'));vm.runInContext(code,context);return {pager,calls,context};}
+test('next page renders without forcing the current scroll position to the top',()=>{const p=page();p.pager.onclick({target:{closest:()=>({dataset:{page:'1'},disabled:false})}});assert.equal(p.context.page,1);assert.equal(p.calls.render,1);assert.equal(p.calls.scroll,0);});
+test('disabled page controls do nothing',()=>{const p=page();p.pager.onclick({target:{closest:()=>({disabled:true})}});assert.equal(p.calls.render,0);assert.equal(p.calls.scroll,0);});

@@ -1,4 +1,4 @@
-import {mergeAssignmentRecords,shouldShowAssignment,assignmentDueMillis} from './assignment_visibility.mjs?v=1';
+import {mergeAssignmentRecords,shouldShowAssignment,assignmentDueMillis} from './assignment_visibility.mjs?v=2';
 import { auth, db } from "./auth_core.js?v=20261107-1";
 import { collection, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
 
