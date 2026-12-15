@@ -25,6 +25,21 @@ class ScheduleMetadataTests(unittest.TestCase):
         self.assertEqual(len(merged['allDays']),2)
         self.assertEqual(merged['allDays'][1]['schedules'][0]['subject'],'replacement')
         self.assertEqual(len(merged['changeNotices']),2)
+    def test_makeup_for_cancelled_lecture_is_retained(self):
+        for note in ['(11/24(火)5限休講の補講）', '休講分の補講', '休講の補\n講']:
+            with self.subTest(note=note):
+                blocks=extract_subject_blocks(note+'病態学Ⅲ')
+                self.assertEqual([b['subject'] for b in blocks], ['病態学Ⅲ'])
+        row=['看護 山手','２年','４限','必','(11/24(火)5限休講の補講）病態学Ⅲ','山手','講義室３・４','★辻正富']
+        parsed=get_schedule([[],[],row],3,'12月15日(火)')
+        self.assertEqual(parsed[0]['period'],'４限')
+        self.assertEqual(parsed[0]['room'],'講義室３・４')
+
+    def test_cancelled_lecture_and_cancelled_makeup_are_excluded(self):
+        for note in ['休講', '補講を休講', '補講の休講']:
+            with self.subTest(note=note):
+                self.assertEqual(extract_subject_blocks(note+'病態学Ⅲ'), [])
+
     def test_social_welfare_line_wrap_keeps_class(self):
         blocks=extract_subject_blocks('(10/13(火）4限より移 動）社会福祉論 (Aクラ ス)')
         self.assertTrue(any('A' in block['classGroup'] for block in blocks))

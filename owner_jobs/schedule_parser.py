@@ -441,9 +441,10 @@ def extract_subject_blocks(subject_text):
             continue
 
         # 単純な休講は除外
-        # 振替・移動元は残す
+        # 振替・移動元と、過去の休講に対する補講は残す
         if (
             "休講" in note_key
+            and not re.search(r"休講(?:分)?(?:の|を)?補講", note_key)
             and "振替" not in note_key
             and "から移動" not in note_key
             and "より移動" not in note_key
