@@ -1,3 +1,4 @@
+import { japanDate } from "./timetable_date.mjs?v=20261217-1";
 import { attendanceSubjectState } from "./attendance_subject_state.mjs?v=20261207-1";
 import { attendanceSaveErrorMessage } from "./attendance_save_error.mjs?v=20261201-21";
 import { renderScheduleMetadata } from "./schedule_meta_ui.mjs?v=20261201-13";
@@ -365,6 +366,8 @@ function setupEvents() {
     });
   }
 
+  window.addEventListener("pageshow", event => { if (event.persisted) void refreshAttendance(true); });
+
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       return;
@@ -376,7 +379,7 @@ function setupEvents() {
 
             時計・ボタン状態だけ更新する。
             */
-    if (Date.now() - attendanceLastLoadedAt < 30 * 1000) {
+    if (resolveEffectiveDate(userData) === effectiveDate && Date.now() - attendanceLastLoadedAt < 30 * 1000) {
       renderLectureCards();
 
       updateCurrentLectureStatus();
@@ -479,6 +482,10 @@ function ensureAttendanceRenderTimer() {
       return;
     }
 
+    if (resolveEffectiveDate(userData) !== effectiveDate) {
+      void refreshAttendance(true);
+      return;
+    }
     renderLectureCards();
 
     updateCurrentLectureStatus();
@@ -816,13 +823,7 @@ function extractLectures(data, date, scheduleId, term) {
     return rows.filter((item) => item.date === date);
   }
 
-  return (Array.isArray(data.today) ? data.today : []).map((item) => ({
-    ...item,
-
-    date,
-
-    scheduleDocumentId: scheduleId,
-  }));
+  return [];
 }
 
 /* ========================================
@@ -2158,7 +2159,8 @@ function normalizeAttendanceScheduleRows(data, scheduleId, term) {
 
     const ownDate = resolveAttendanceScheduleDate(item, term);
 
-    const date = ownDate || inheritedDate;
+    // 日付グループを正とし、古い行内の日付を優先しない。
+    const date = inheritedDate || ownDate;
 
     /*
      * 日付グループの中に
@@ -2209,32 +2211,13 @@ function normalizeAttendanceScheduleRows(data, scheduleId, term) {
     });
   };
 
-  /*
-   * 現行形式
-   */
-  if (Array.isArray(data?.allDays)) {
-    for (const entry of data.allDays) {
-      addRow(entry);
-    }
-  }
-
-  /*
-   * 旧形式・互換形式
-   */
-  if (Array.isArray(data?.days)) {
-    for (const entry of data.days) {
-      addRow(entry);
-    }
-  }
-
-  /*
-   * 万一 schedules が
-   * ドキュメント直下にある場合も対応
-   */
-  if (Array.isArray(data?.schedules)) {
-    for (const entry of data.schedules) {
-      addRow(entry);
-    }
+  // ホーム・個人時間割と同じく、全日程がある場合は旧daysを重ねない。
+  const days = Array.isArray(data?.allDays) && data.allDays.length
+    ? data.allDays : Array.isArray(data?.days) && data.days.length ? data.days : null;
+  if (days) {
+    for (const entry of days) addRow(entry);
+  } else {
+    for (const entry of [...(data?.schedules || []), ...(data?.today || []), ...(data?.next || [])]) addRow(entry);
   }
 
   return rows.sort(
@@ -4028,15 +4011,7 @@ function resolveEffectiveDate(data) {
 }
 
 function localDateKey(value = new Date()) {
-  const date = value instanceof Date ? value : new Date(value);
-
-  return [
-    date.getFullYear(),
-
-    String(date.getMonth() + 1).padStart(2, "0"),
-
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
+  return japanDate(value instanceof Date ? value : new Date(value));
 }
 
 function normalizeDate(value) {

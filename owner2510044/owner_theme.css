@@ -20,3 +20,24 @@ html.dark .schedule-metadata a{color:#8de2d6}
 /* University changes are individual readable cards, never a shared course panel. */
 .schedule-change-individual{max-height:none;overflow:visible;padding-right:0}
 .schedule-change-notices>summary{display:block;font-weight:700;margin:12px 0}
+
+/* Keep navigation attached to the viewport during mobile scrolling and bounce. */
+html:has(.bottom-nav) { overscroll-behavior-y: none; }
+body:has(.bottom-nav) { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+body .bottom-nav {
+  position: fixed;
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 700px;
+  height: calc(70px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  z-index: 1000;
+}
