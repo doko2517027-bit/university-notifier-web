@@ -590,6 +590,15 @@ exports.deleteStudyAppUser = onCall(CALL_OPTIONS, async (request) => {
     targetRef.collection("progress").get(),
     db.collection("studyAppReports").where("reporterUid", "==", targetUid).get(),
   ]);
+  // Remove the login first. A missing Auth permission must never erase the
+  // profile and learning records while leaving a usable login behind.
+  try {
+    await adminAuth.deleteUser(targetUid);
+  } catch (error) {
+    if (error?.code !== "auth/user-not-found") {
+      throw new HttpsError("failed-precondition", "認証アカウントを削除できませんでした。登録情報は保持されています。管理設定を確認してください。");
+    }
+  }
   const writer = db.bulkWriter();
   progressSnapshot.docs.forEach((item) => writer.delete(item.ref));
   reportsSnapshot.docs.forEach((item) => writer.delete(item.ref));
@@ -599,11 +608,6 @@ exports.deleteStudyAppUser = onCall(CALL_OPTIONS, async (request) => {
   writer.delete(targetRef);
   await writer.close();
 
-  try {
-    await adminAuth.deleteUser(targetUid);
-  } catch (error) {
-    if (error?.code !== "auth/user-not-found") throw new HttpsError("internal", "ログイン情報を削除できませんでした。");
-  }
   return { deleted: true };
 });
 
@@ -617,6 +621,29 @@ async function requireStudyAppAdministrator(request) {
   }
   return { uid, profile };
 }
+
+// Read-only diagnostic. Never returns credentials or account data.
+exports.checkStudyUserManagementPermissions = onCall(CALL_OPTIONS, async (request) => {
+  await requireStudyAppAdministrator(request);
+  const requested = ["firebaseauth.users.create", "firebaseauth.users.update", "firebaseauth.users.delete"];
+  try {
+    const token = await getApps()[0].options.credential.getAccessToken();
+    const response = await fetch(
+      "https://cloudresourcemanager.googleapis.com/v1/projects/universitynotifier-67517:testIamPermissions",
+      {
+        method: "POST",
+        headers: { authorization: `Bearer ${token.access_token}`, "content-type": "application/json" },
+        body: JSON.stringify({ permissions: requested }),
+        signal: AbortSignal.timeout(10000),
+      },
+    );
+    if (!response.ok) throw new Error("permission check unavailable");
+    const granted = new Set((await response.json()).permissions || []);
+    return { create: granted.has(requested[0]), update: granted.has(requested[1]), delete: granted.has(requested[2]) };
+  } catch {
+    throw new HttpsError("unavailable", "認証サーバーの権限を確認できませんでした。");
+  }
+});
 
 exports.listStudyAuthorSubjects = onCall(CALL_OPTIONS, async request => {
   const uid = request.auth?.uid;
@@ -732,8 +759,12 @@ exports.adminResetStudyAppPassword = onCall(CALL_OPTIONS, async (request) => {
   if (!actorIsPrimary && (target.studentNumber === "2510044" || (["admin", "staff"].includes(target.role) && !changingSelf))) {
     throw new HttpsError("permission-denied", "この管理者アカウントのパスワードは変更できません。");
   }
-  await adminAuth.updateUser(targetUid, { password: nextPassword });
-  await adminAuth.revokeRefreshTokens(targetUid);
+  try {
+    await adminAuth.updateUser(targetUid, { password: nextPassword });
+    await adminAuth.revokeRefreshTokens(targetUid);
+  } catch (error) {
+    throw new HttpsError("failed-precondition", "認証サーバーでパスワードを変更できませんでした。管理設定を確認してください。");
+  }
   await targetSnapshot.ref.set({ mustChangePassword: true, passwordResetAt: FieldValue.serverTimestamp(), passwordResetBy: actor.profile.studentNumber }, { merge: true });
   return { changed: true };
 });
